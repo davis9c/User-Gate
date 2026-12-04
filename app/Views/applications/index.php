@@ -71,7 +71,7 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
 
-            <div data-form-slot>
+            <div class="modal-body" style="max-height: 75vh; overflow-y: auto;">
                 <?= view('partials/forms/application', ['mode' => 'create', 'errors' => null]) ?>
             </div>
 
@@ -99,7 +99,9 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
 
-            <div data-form-slot></div>
+            <div class="modal-body" style="max-height: 75vh; overflow-y: auto;">
+                <?= view('partials/forms/application', ['mode' => 'edit', 'errors' => null]) ?>
+            </div>
 
             <div class="modal-footer">
                 <button type="submit" form="fApplicationEdit" class="btn btn-primary" data-modal-submit>

@@ -28,7 +28,7 @@ Setup web otomatis menjalankan migration dan seeding, kemudian membuat akun
 > Upload file-file ini ke AI (ChatGPT, Claude, Copilot, dll.) sebagai bahan
 > integrasi agar lebih mudah menghubungkan aplikasi Anda dengan UserGate.
 
-- [Integration Guide](docs/INTEGRATION_GUIDE.md) — Panduan integrasi utama
+- [Integration Guide](docs/Integrasi_User_Gate.md) — Panduan integrasi utama
 - [API Quick Start](docs/API_QUICK_START.md) — Contoh kode PHP, JS, Python
 - [API Reference](docs/API_REFERENCE_COMPLETE.md) — API reference lengkap
 - [OAuth/OIDC Guide](docs/OAUTH_OIDC_GUIDE.md) — Panduan OAuth & SSO

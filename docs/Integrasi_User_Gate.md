@@ -1,6 +1,6 @@
 # UserGate Integration Guide
 
-> **Cara Pakai Dokumen Ini:**
+> **Cara Pakai Dokumen ini:**
 > Upload file ini ke AI (ChatGPT, Claude, Copilot, dll.) lalu minta:
 > "Bantu saya integrasikan aplikasi [nama aplikasi] dengan UserGate berdasarkan dokumentasi ini"
 > AI akan memberikan panduan step-by-step sesuai kebutuhan Anda.
@@ -21,27 +21,27 @@ UserGate adalah **pusat identitas dan autentikasi** untuk seluruh ekosistem apli
 ## Arsitektur
 
 ```
-                         UserGate (Identity Provider)
-                    ┌─────────────────────────────┐
-                    │                             │
-                    │  User Identity              │
-                    │  Authentication (Login)     │
-                    │  SSO (Single Sign-On)       │
-                    │  Token Management           │
-                    │  API Key Management         │
-                    │  Application Registry       │
-                    │  Audit Log                  │
-                    │                             │
-                    └──────────────┬──────────────┘
-                                   │
-                            Identity / Token
-                                   │
+                          UserGate (Identity Provider)
+                     ┌─────────────────────────────┐
+                     │                             │
+                     │  User Identity              │
+                     │  Authentication (Login)     │
+                     │  SSO (Single Sign-On)       │
+                     │  Token Management           │
+                     │  API Key Management         │
+                     │  Application Registry       │
+                     │  Audit Log                  │
+                     │                             │
+                     └──────────────┬──────────────┘
+                                    │
+                             Identity / Token
+                                    │
                    ┌───────────────┼───────────────┐
                    ▼               ▼               ▼
                  HRIS           Finance         Inventory
-                   │               │               │
-               Role/Perm       Role/Perm       Role/Perm
-               (milik app)    (milik app)     (milik app)
+                    │               │               │
+                Role/Perm       Role/Perm       Role/Perm
+                (milik app)    (milik app)     (milik app)
 ```
 
 ---
@@ -80,6 +80,7 @@ curl -X POST "https://usergate.sandalgurun.web.id/api/v1/auth/login" \
 ```
 
 Response:
+
 ```json
 {
   "status": true,
@@ -187,6 +188,18 @@ API key harus memiliki permission yang sesuai. Jika tidak → response `403`.
 - **Simpan credential** di environment variable atau secret manager.
 - **Jangan kirim** credential melalui URL atau query string.
 - **Logout** saat sesi tidak digunakan.
+
+---
+
+## Rekomendasi default integrasi
+
+1. **User yang pertama kali login akan menjadi superadmin local** — Akun pertama kali login ke aplikasi akan diberi role superadmin secara lokal di database aplikasi. Hal ini untuk memastikan ada pengelola awal yang memiliki akses penuh.
+
+2. **User superadmin UserGate akan menjadi superadmin local** — Jika ada user yang memiliki status superadmin di UserGate, ia akan di-mapping menjadi superadmin lokal di aplikasi. Hak akses ini bersifat sinkron dengan role di UserGate.
+
+3. **Penentuan sepenuhnya di local tergantung kebutuhan aplikasi local** — Apakah user dari UserGate otomatis mendapatkan role di aplikasi atau tidak ditetapkan tergantung konfigurasi kebutuhan masing-masing aplikasi. Ada aplikasi yang mengizinkan auto-mapping dan ada yang memerlukan aktivasi manual.
+
+4. **Jika user ada di UserGate, login ke aplikasi local tapi tidak memiliki role harus di-aktivasi secara lokal dulu oleh superadmin local** — Jika user ter-autentikasi dari UserGate namun belum memiliki role di aplikasi lokal, maka user tersebut tidak bisa melakukan action yang memerlukan role hingga superadmin lokal mengaktifkannya di aplikasi. Jadi, selain ada role dari UserGate, juga harus ada aktivasi role lokal di aplikasi.
 
 ---
 

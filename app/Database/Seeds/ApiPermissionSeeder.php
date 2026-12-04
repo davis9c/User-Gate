@@ -118,5 +118,27 @@ class ApiPermissionSeeder extends Seeder
                 $this->db->table('role_permissions')->insert($assignment);
             }
         }
+
+        // Otomatis berikan role SUPER_ADMIN ke user pertama selama belum ada yang memiliki role ini
+        // Ini hanya dilakukan selama initial setup: jika belum ada user punya SUPER_ADMIN,
+        // berikan ke user dengan id 1 agar bisa login dan mengelola aplikasi.
+        // Jika user id 1 belum existir (database baru), assignment akan lewati
+        // karena foreign key constraint, dan role SUPERAdmin siap digunakan
+        // ketika user pertama dibuat melalui aplikasi atau di-setup awal.
+        $hasSuperAdmin = $this->db->table('user_roles ur')
+            ->join('roles r', 'r.id = ur.role_id')
+            ->where('r.code', 'SUPER_ADMIN')
+            ->countAllResults();
+
+        if ($hasSuperAdmin === 0) {
+            $userExists = $this->db->table('users')->where('id', 1)->get()->getRowArray();
+
+            if ($userExists) {
+                $this->db->table('user_roles')->insert([
+                    'user_id' => 1,
+                    'role_id' => $role['id'],
+                ]);
+            }
+        }
     }
 }

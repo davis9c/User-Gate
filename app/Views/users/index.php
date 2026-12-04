@@ -69,7 +69,7 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
 
-            <div data-form-slot>
+            <div class="modal-body" style="max-height: 75vh; overflow-y: auto;">
                 <?= view('partials/forms/user', ['mode' => 'create', 'errors' => null]) ?>
             </div>
 
@@ -97,7 +97,9 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
 
-            <div data-form-slot></div>
+            <div class="modal-body" style="max-height: 75vh; overflow-y: auto;">
+                <?= view('partials/forms/user', ['mode' => 'edit', 'errors' => null]) ?>
+            </div>
 
             <div class="modal-footer">
                 <button type="submit" form="fUserEdit" class="btn btn-primary" data-modal-submit>
@@ -123,7 +125,9 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
 
-            <div data-form-slot></div>
+            <div class="modal-body" style="max-height: 75vh; overflow-y: auto;">
+                <?= view('partials/forms/user', ['mode' => 'password', 'errors' => null]) ?>
+            </div>
 
             <div class="modal-footer">
                 <button type="submit" form="fUserPassword" class="btn btn-warning" data-modal-submit>
@@ -148,7 +152,9 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
 
-            <div data-form-slot></div>
+            <div class="modal-body" style="max-height: 75vh; overflow-y: auto;">
+                <?= view('partials/forms/user', ['mode' => 'role', 'errors' => null]) ?>
+            </div>
 
             <div class="modal-footer">
                 <button type="submit" form="fUserRole" class="btn btn-primary" data-modal-submit>

@@ -78,7 +78,7 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
 
-            <div data-form-slot>
+            <div class="modal-body" style="max-height: 75vh; overflow-y: auto;">
                 <?= view('partials/forms/api_key', ['application' => $application, 'errors' => null]) ?>
             </div>
 
@@ -117,7 +117,7 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
 
-                <div class="modal-body">
+                <div class="modal-body" style="max-height: 75vh; overflow-y: auto;">
                     <p class="mb-2">
                         Ubah status
                         <strong data-toggle-name></strong>
@@ -167,7 +167,10 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
 
-            <div data-form-slot></div>
+            <div class="modal-body" style="max-height: 75vh; overflow-y: auto;">
+                <!-- Isi akan di-inject oleh JavaScript -->
+                <div data-form-slot></div>
+            </div>
 
             <div class="modal-footer">
                 <button type="submit" form="fApiPermissions" class="btn btn-primary" data-modal-submit>
@@ -204,7 +207,7 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
 
-            <div class="modal-body">
+            <div class="modal-body" style="max-height: 75vh; overflow-y: auto;">
 
                 <div class="alert alert-warning mb-3">
                     <strong>Important!</strong>

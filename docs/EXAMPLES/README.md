@@ -131,7 +131,7 @@ python main.py
 
 | Dokumentasi | Fungsi |
 |-------------|--------|
-| [Integration Guide](../INTEGRATION_GUIDE.md) | Panduan integrasi utama |
+| [Integration Guide](../Integrasi_User_Gate.md) | Panduan integrasi utama |
 | [API Quick Start](../API_QUICK_START.md) | Contoh kode cepat |
 | [API Reference](../API_REFERENCE_COMPLETE.md) | API reference lengkap |
 | [OAuth/OIDC Guide](../OAUTH_OIDC_GUIDE.md) | Panduan OAuth & SSO |
