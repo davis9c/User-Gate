@@ -21,13 +21,13 @@ $errors = $errors ?? [];
 $err = static function (string $key) use ($errors): ?string {
     return $errors[$key] ?? null;
 };
-
 ?>
+
 <form
     id="fApplication<?= $isEdit ? 'Edit' : 'Create' ?>"
     method="post"
     action="<?= $isEdit
-        ? site_url('dashboard/applications/update/' . $application['id'])
+        ? site_url('dashboard/applications/update/' . ($application['id'] ?? ''))
         : site_url('dashboard/applications/create') ?>">
 
     <?= csrf_field() ?>
@@ -55,7 +55,7 @@ $err = static function (string $key) use ($errors): ?string {
                 class="form-control <?= $err('name') ? 'is-invalid' : '' ?>"
                 id="fApplication_name"
                 name="name"
-                value="<?= old('name', $isEdit ? $application['name'] : null) ?>"
+                value="<?= old('name', $isEdit ? ($application['name'] ?? '') : null) ?>"
                 required>
 
             <?php if ($err('name')): ?>
@@ -75,7 +75,7 @@ $err = static function (string $key) use ($errors): ?string {
                 class="form-control <?= $err('code') ? 'is-invalid' : '' ?>"
                 id="fApplication_code"
                 name="code"
-                value="<?= old('code', $isEdit ? $application['code'] : null) ?>"
+                value="<?= old('code', $isEdit ? ($application['code'] ?? '') : null) ?>"
                 required>
 
             <?php if ($err('code')): ?>
@@ -117,13 +117,13 @@ $err = static function (string $key) use ($errors): ?string {
 
                 <option
                     value="ACTIVE"
-                    <?= old('status', $isEdit ? $application['status'] : 'ACTIVE') === 'ACTIVE' ? 'selected' : '' ?>>
+                    <?= $isEdit ? (($application['status'] ?? 'ACTIVE') === 'ACTIVE' ? 'selected' : '') : '' ?>>
                     ACTIVE
                 </option>
 
                 <option
                     value="INACTIVE"
-                    <?= old('status', $isEdit ? $application['status'] : 'ACTIVE') === 'INACTIVE' ? 'selected' : '' ?>>
+                    <?= $isEdit ? (($application['status'] ?? 'ACTIVE') === 'INACTIVE' ? 'selected' : '') : '' ?>>
                     INACTIVE
                 </option>
 
