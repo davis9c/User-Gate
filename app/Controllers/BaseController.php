@@ -38,4 +38,24 @@ abstract class BaseController extends Controller
                 'message' => 'You do not have permission to perform this action.',
             ]);
     }
+
+    protected function requireSuperAdmin(): ?ResponseInterface
+    {
+        // Cek apakah user memiliki role SUPER_ADMIN
+        // user.read adalah permission yang ada di dalam SUPER_ADMIN
+        $hasSuperAdmin = $this->rolePermission->has('user.read');
+
+        // Jika user SUPER_ADMIN, izinkan akses
+        if ($hasSuperAdmin) {
+            return null;
+        }
+
+        // Jika bukan SUPER_ADMIN, balas 403
+        return $this->response
+            ->setStatusCode(403)
+            ->setJSON([
+                'status'  => false,
+                'message' => 'You do not have permission to perform this action.',
+            ]);
+    }
 }

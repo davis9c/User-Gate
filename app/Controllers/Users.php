@@ -17,7 +17,8 @@ class Users extends BaseController
 
     public function index()
     {
-        $permission = $this->requireRolePermission('user.read');
+        // Hanya SUPER_ADMIN yang bisa mengakses halaman ini
+        $permission = $this->requireSuperAdmin();
 
         if ($permission !== null) {
             return $permission;
@@ -32,7 +33,8 @@ class Users extends BaseController
      */
     public function data()
     {
-        $permission = $this->requireRolePermission('user.read');
+        // Hanya SUPER_ADMIN yang bisa mengakses endpoint ini
+        $permission = $this->requireSuperAdmin();
 
         if ($permission !== null) {
             return $permission;
