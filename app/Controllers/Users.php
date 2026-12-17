@@ -4,7 +4,6 @@ namespace App\Controllers;
 
 use App\Libraries\DataTableServer;
 use App\Models\User;
-use App\Models\UserCredential;
 use App\Services\AuditService;
 use App\Services\RoleService;
 
@@ -42,7 +41,7 @@ class Users extends BaseController
 
         $table = new DataTableServer($this->request, $this->response, new User(), [
             'columns'      => ['full_name', 'username', 'email', 'status', 'created_at'],
-            'needed'       => ['id'],
+            'needed'       => ['id', 'registration_token'],
             'searchable'   => [0, 1, 2, 3, 4],
             'orderable'    => [0, 1, 2, 3, 4],
             'defaultOrder' => [['column' => 'created_at', 'dir' => 'DESC']],
@@ -57,33 +56,28 @@ class Users extends BaseController
                 . "   AND r.code = 'SUPER_ADMIN') AS is_super_admin",
             ],
             'map'          => static fn (array $row): array => [
-                'full_name'      => $row['full_name'],
-                'username'       => $row['username'],
-                'email'          => $row['email'],
+                'full_name'      => $row['full_name'] ?? '',
+                'username'       => $row['username'] ?? '',
+                'email'          => $row['email'] ?? '',
                 'status'         => $row['status'],
                 'created_at'     => $row['created_at'],
                 // Di luar allowlist `columns`, jadi tidak bisa dicari/diurutkan.
                 'is_super_admin' => (int) $row['is_super_admin'] > 0 ? 1 : 0,
                 'id'             => $row['id'],
+                // Hanya user yang belum mengisi data yang punya link.
+                'registration_url' => $row['registration_token'] !== null
+                    ? site_url('register/' . $row['registration_token'])
+                    : null,
             ],
         ]);
 
         return $table->respond();
     }
 
-    public function new()
-    {
-        $permission = $this->requireRolePermission('user.create');
-
-        if ($permission !== null) {
-            return $permission;
-        }
-
-        return view('users/create', [
-            'title' => 'Create User',
-        ]);
-    }
-
+    /**
+     * Buat user kosong. Admin tidak mengisi data apa pun; user melengkapi
+     * sendiri lewat link yang dibagikan.
+     */
     public function create()
     {
         $permission = $this->requireRolePermission('user.create');
@@ -91,102 +85,51 @@ class Users extends BaseController
         if ($permission !== null) {
             return $permission;
         }
-        $rules = [
-            'full_name' => 'required|min_length[3]|max_length[150]',
-            'username'  => 'required|min_length[3]|max_length[100]|alpha_numeric',
-            'email'     => 'required|valid_email|max_length[255]',
-            'password'  => 'required|min_length[8]',
-            'password_confirmation' => 'required|matches[password]',
-            'status'    => 'required|in_list[ACTIVE,INACTIVE]',
-        ];
 
-        if (!$this->validate($rules)) {
-            $errors = $this->validator->getErrors();
+        // Token disimpan apa adanya karena admin harus bisa melihat link
+        // yang sama lagi. shortcut: belum ada expiry/regenerate, tambahkan
+        // kalau link perlu bisa dicabut sebelum dipakai.
+        $token = bin2hex(random_bytes(32));
 
+        $inserted = (new User())->insert([
+            'id'                 => $this->generateUuid(),
+            'username'           => null,
+            'email'              => null,
+            'full_name'          => null,
+            'status'             => 'INACTIVE',
+            'registration_token' => $token,
+        ]);
+
+        if ($inserted === false) {
             if ($this->request->isAJAX()) {
                 return $this->response
                     ->setStatusCode(422)
-                    ->setBody(view('partials/forms/user', [
-                        'mode'   => 'create',
-                        'errors' => $errors,
-                    ]));
+                    ->setJSON([
+                        'status'  => false,
+                        'message' => 'Gagal membuat user.',
+                        'csrf'    => csrf_hash(),
+                    ]);
             }
 
             return redirect()
-                ->back()
-                ->withInput()
-                ->with('errors', $errors);
-        }
-
-        $userModel       = new User();
-        $credentialModel = new UserCredential();
-
-        $username = trim($this->request->getPost('username'));
-        $email    = trim($this->request->getPost('email'));
-
-        if ($userModel->where('username', $username)->first()) {
-            return $this->userCreateFailed('Username sudah digunakan.');
-        }
-
-        if ($userModel->where('email', $email)->first()) {
-            return $this->userCreateFailed('Email sudah digunakan.');
-        }
-
-        $userId = $this->generateUuid();
-
-        $db = db_connect();
-
-        $db->transStart();
-
-        $userModel->insert([
-            'id'        => $userId,
-            'username'  => $username,
-            'email'     => $email,
-            'full_name' => trim($this->request->getPost('full_name')),
-            'status'    => $this->request->getPost('status'),
-        ]);
-
-        $credentialModel->insert([
-            'user_id'       => $userId,
-            'password_hash' => password_hash(
-                $this->request->getPost('password'),
-                PASSWORD_DEFAULT
-            ),
-        ]);
-
-        $db->transComplete();
-
-        if ($db->transStatus() === false) {
-            return redirect()
-                ->back()
-                ->withInput()
+                ->to('/dashboard/users')
                 ->with('error', 'Gagal membuat user.');
+        }
+
+        $url = site_url('register/' . $token);
+
+        if ($this->request->isAJAX()) {
+            return $this->response->setJSON([
+                'status' => true,
+                'url'    => $url,
+                'csrf'   => csrf_hash(),
+            ]);
         }
 
         return redirect()
             ->to('/dashboard/users')
-            ->with('success', 'User berhasil dibuat.');
-    }
-
-    /**
-     * Kegagalan saat create user: balas 422 + form untuk AJAX,
-     * atau redirect seperti sebelumnya untuk request biasa.
-     */
-    private function userCreateFailed(string $message)
-    {
-        if ($this->request->isAJAX()) {
-            return $this->response
-                ->setStatusCode(422)
-                ->setBody(view('partials/forms/user', [
-                    'mode'   => 'create',
-                    'errors' => [$message],
-                ]));
-        }
-
-        return redirect()
-            ->back()
-            ->withInput()
-            ->with('error', $message);
+            ->with('success', 'User berhasil dibuat.')
+            ->with('registration_url', $url);
     }
 
     /**
@@ -312,10 +255,12 @@ class Users extends BaseController
         }
 
         $userModel->update($id, [
-            'username'  => $username,
-            'email'     => $email,
-            'full_name' => trim($this->request->getPost('full_name')),
-            'status'    => $this->request->getPost('status'),
+            'username'           => $username,
+            'email'              => $email,
+            'full_name'          => trim($this->request->getPost('full_name')),
+            'status'             => $this->request->getPost('status'),
+            // Admin mengisi data sendiri: link pendaftaran tidak berlaku lagi.
+            'registration_token' => null,
         ]);
 
         return redirect()
@@ -539,6 +484,10 @@ class Users extends BaseController
         );
     }
 
+    /**
+     * Buat link reset password unik. Link yang masih valid dipakai ulang
+     * supaya konfirmasi kedua tidak mematikan link yang sudah dibagikan.
+     */
     public function resetPassword($id)
     {
         $permission = $this->requireRolePermission('user.update');
@@ -548,111 +497,71 @@ class Users extends BaseController
         }
 
         $userModel = new User();
+        $user      = $userModel->find($id);
 
-        $user = $userModel->find($id);
-
-        if (!$user) {
-            return redirect()
-                ->to('/dashboard/users')
-                ->with('error', 'User tidak ditemukan.');
+        if (! $user) {
+            return $this->resetPasswordFailed('User tidak ditemukan.');
         }
 
-        // Diminta dari modal: kirim form-nya saja, tanpa chrome halaman.
+        if (! empty($user['registration_token'])) {
+            return $this->resetPasswordFailed('User belum mengisi data pendaftaran.');
+        }
+
+        $expiresAt = $user['password_reset_expires_at'] ?? null;
+        $hasValidLink = ! empty($user['password_reset_token'])
+            && $expiresAt !== null
+            && strtotime($expiresAt) > time();
+
+        if ($hasValidLink) {
+            $token     = $user['password_reset_token'];
+            $expiresAt = $user['password_reset_expires_at'];
+        } else {
+            $token     = bin2hex(random_bytes(32));
+            $expiresAt = date('Y-m-d H:i:s', time() + 3600);
+
+            // Token disimpan apa adanya karena admin harus bisa menampilkan
+            // link yang sama lagi. shortcut: belum ada tombol cabut manual.
+            $updated = $userModel->update($id, [
+                'password_reset_token'      => $token,
+                'password_reset_expires_at' => $expiresAt,
+            ]);
+
+            if ($updated === false) {
+                return $this->resetPasswordFailed('Gagal membuat link reset.');
+            }
+        }
+
+        $url = site_url('reset-password/' . $token);
+
         if ($this->request->isAJAX()) {
-            return $this->response->setBody(
-                view('partials/forms/user_password', [
-                    'user'   => $user,
-                    'errors' => session()->getFlashdata('errors'),
-                ])
-            );
+            return $this->response->setJSON([
+                'status'     => true,
+                'url'        => $url,
+                'expires_at' => $expiresAt,
+                'csrf'       => csrf_hash(),
+            ]);
         }
-
-        return view('users/reset_password', [
-            'title' => 'Reset Password',
-            'user'  => $user,
-        ]);
-    }
-
-    /**
-     * Kirim ulang form reset password dengan status 422 supaya front-end
-     * menukar isi modal tanpa reload halaman.
-     */
-    private function resetPasswordForm($user, array $errors = [], ?string $error = null)
-    {
-        if ($errors === [] && $error !== null) {
-            $errors = [$error];
-        }
-
-        return $this->response
-            ->setStatusCode(422)
-            ->setBody(view('partials/forms/user_password', [
-                'user'   => $user,
-                'errors' => $errors,
-            ]));
-    }
-
-    public function updatePassword($id)
-    {
-        $permission = $this->requireRolePermission('user.update');
-
-        if ($permission !== null) {
-            return $permission;
-        }
-
-        $userModel = new User();
-
-        $user = $userModel->find($id);
-
-        if (!$user) {
-            return redirect()
-                ->to('/dashboard/users')
-                ->with('error', 'User tidak ditemukan.');
-        }
-
-        $rules = [
-            'password'              => 'required|min_length[8]',
-            'password_confirmation' => 'required|matches[password]',
-        ];
-
-        if (! $this->validate($rules)) {
-            $errors = $this->validator->getErrors();
-
-            if ($this->request->isAJAX()) {
-                return $this->resetPasswordForm($user, $errors);
-            }
-
-            return redirect()
-                ->back()
-                ->withInput()
-                ->with('errors', $errors);
-        }
-
-        $credentialModel = new UserCredential();
-
-        $credential = $credentialModel
-            ->where('user_id', $id)
-            ->first();
-
-        if (! $credential) {
-            if ($this->request->isAJAX()) {
-                return $this->resetPasswordForm($user, [], 'Credential user tidak ditemukan.');
-            }
-
-            return redirect()
-                ->back()
-                ->withInput()
-                ->with('error', 'Credential user tidak ditemukan.');
-        }
-
-        $credentialModel->update($credential['id'], [
-            'password_hash' => password_hash(
-                $this->request->getPost('password'),
-                PASSWORD_DEFAULT
-            ),
-        ]);
 
         return redirect()
             ->to('/dashboard/users')
-            ->with('success', 'Password user berhasil diperbarui.');
+            ->with('reset_url', $url)
+            ->with('reset_expires_at', $expiresAt);
+    }
+
+    private function resetPasswordFailed(string $message)
+    {
+        if ($this->request->isAJAX()) {
+            return $this->response
+                ->setStatusCode(422)
+                ->setJSON([
+                    'status'  => false,
+                    'message' => $message,
+                    'csrf'    => csrf_hash(),
+                ]);
+        }
+
+        return redirect()
+            ->to('/dashboard/users')
+            ->with('error', $message);
     }
 }

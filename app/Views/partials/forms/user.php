@@ -4,9 +4,8 @@
  * Form User untuk Create / Edit.
  *
  * Dipakai oleh:
- *   - modal inline di users/index.php (mode create)
  *   - modal yang di-fetch AJAX di users/index.php (mode edit)
- *   - halaman users/create.php dan users/edit.php (mode create|edit)
+ *   - halaman users/edit.php (mode edit)
  *
  * Variabel:
  *   $mode   'create' | 'edit'

@@ -12,6 +12,12 @@ $routes->post('setup/install', 'Setup::install');
 $routes->get('login', 'Login::index');
 $routes->post('login/authenticate', 'Login::authenticate');
 $routes->get('logout', 'Login::logout');
+// Link pendaftaran user (dibagikan admin)
+$routes->get('register/(:segment)', 'Registration::show/$1');
+$routes->post('register/(:segment)', 'Registration::submit/$1');
+// Link reset password (dibagikan admin)
+$routes->get('reset-password/(:segment)', 'PasswordReset::show/$1');
+$routes->post('reset-password/(:segment)', 'PasswordReset::submit/$1');
 // ============================================================
 // Dashboard
 // ============================================================
@@ -37,11 +43,7 @@ $routes->group(
             'data',
             'Users::data'
         );
-        // Create
-        $routes->get(
-            'create',
-            'Users::new'
-        );
+        // Create (user kosong, data diisi lewat link pendaftaran)
         $routes->post(
             'create',
             'Users::create'
@@ -55,14 +57,10 @@ $routes->group(
             'update/(:segment)',
             'Users::update/$1'
         );
-        // Reset password
-        $routes->get(
-            'reset-password/(:segment)',
-            'Users::resetPassword/$1'
-        );
+        // Buat link reset password
         $routes->post(
             'reset-password/(:segment)',
-            'Users::updatePassword/$1'
+            'Users::resetPassword/$1'
         );
         // Grant / revoke role
         $routes->get(
