@@ -222,3 +222,5 @@ writable/debugbar/*
 Thumbs.db
 .idea/
 .vscode/
+
+docker-compose.yml
