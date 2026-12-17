@@ -3,9 +3,5 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: usergate-app
+    container_name: ${APP_CONTAINER_NAME:-usergate-app}
     restart: unless-stopped
-    volumes:
-      - ./.env:/var/www/html/.env:ro
-    ports:
-      - "${APP_PORT:-8081}:80"

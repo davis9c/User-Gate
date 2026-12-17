@@ -1,0 +1,12 @@
+services:
+  app:
+    volumes:
+      - ${DEV_ENV_FILE:-.env.dev}:/var/www/html/.env:ro
+    ports:
+      - "${DEV_APP_PORT:-8082}:80"
+    networks:
+      - ${APP_NETWORK:-default}
+
+networks:
+  localnet:
+    external: true

@@ -1,0 +1,6 @@
+services:
+  app:
+    volumes:
+      - ./.env:/var/www/html/.env:ro
+    ports:
+      - "${APP_PORT:-8081}:80"
