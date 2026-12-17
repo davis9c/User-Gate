@@ -1,3 +1,18 @@
+# Satu file untuk semua kondisi. Dev/prod diatur di .env (CI_ENVIRONMENT,
+# app.baseURL, COOKIE_SECURE, PROXY_IPS, APP_PORT), bukan di sini.
+#
+#   docker compose up -d
+#
+# Koneksi database:
+#   - Via IP (homelab / server database terpisah):
+#       database.default.hostname = <IP-MySQL>
+#       APP_NETWORK = default            # atau biarkan kosong (bridge biasa)
+#   - Via container di network Docker lokal:
+#       database.default.hostname = <nama-container-MySQL>
+#       APP_NETWORK = localnet
+#
+# APP_NETWORK hanya dibaca Compose. Network `localnet` dideklarasikan sebagai
+# external, jadi tidak masalah bila tidak dipakai (Compose tidak membuatnya).
 services:
   app:
     build:
@@ -5,3 +20,13 @@ services:
       dockerfile: Dockerfile
     container_name: ${APP_CONTAINER_NAME:-usergate-app}
     restart: unless-stopped
+    volumes:
+      - ./.env:/var/www/html/.env:ro
+    ports:
+      - "${APP_PORT:-8081}:80"
+    networks:
+      - ${APP_NETWORK:-default}
+
+networks:
+  localnet:
+    external: true

@@ -57,6 +57,20 @@ COOKIE_SECURE = false
 #--------------------------------------------------------------------
 # DATABASE
 #--------------------------------------------------------------------
+# Pilih salah satu:
+#
+# 1) Database via IP (homelab / server database terpisah)
+#      database.default.hostname = 192.168.1.50
+#      # APP_NETWORK tidak perlu diisi (default bridge)
+#
+# 2) Database berupa container di network Docker lokal
+#      database.default.hostname = mysql   # nama container, cek:
+#                                          # docker network inspect localnet
+#      APP_NETWORK = localnet
+#
+# Jangan pakai 127.0.0.1/localhost: di dalam container itu menunjuk ke
+# container app sendiri. Pastikan user MySQL mengizinkan koneksi dari
+# container ('usr'@'%' atau subnet container).
 
 database.default.hostname = localhost
 database.default.database = usergate

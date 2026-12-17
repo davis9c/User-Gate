@@ -12,47 +12,28 @@ API key, dan audit keamanan.
 Setup web otomatis menjalankan migration dan seeding, kemudian membuat akun
 `SUPER_ADMIN` pertama. Jangan commit `.env`.
 
-## Docker: development dan produksi
+## Docker
 
-Konfigurasi Compose dipisah menjadi satu base dan dua override, sehingga jalur
-development tidak pernah mengubah jalur produksi:
-
-| File | Isi |
-|---|---|
-| `docker-compose.yml` | Base: build image, nama container, restart policy |
-| `docker-compose.dev.yml` | Development: mount `.env.dev`, port `8082`, network opsional |
-| `docker-compose.prod.yml` | Produksi: mount `.env`, port `8081` |
-
-### Development
-
-Database di container Docker (MySQL ikut network `localnet`):
+Cukup satu `docker-compose.yml` dan satu `.env`. Perbedaan dev/prod bukan
+urusan Compose: atur `CI_ENVIRONMENT`, `app.baseURL`, `COOKIE_SECURE`,
+`PROXY_IPS`, dan `APP_PORT` di `.env`.
 
 ```bash
-APP_NETWORK=localnet DEV_ENV_FILE=.env.dev.localnet \
-docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d
+docker compose up -d
 ```
 
-Database di mesin/CT lain (homelab, pakai IP):
+Aplikasi terbuka di `http://localhost:${APP_PORT:-8081}/`. Set `APP_PORT` di
+`.env` bila ingin port lain (misalnya `8082` untuk development).
 
-```bash
-APP_NETWORK=default DEV_ENV_FILE=.env.dev \
-docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d
-```
+Koneksi database dipilih lewat `.env`:
 
-Aplikasi terbuka di `http://localhost:8082/`.
+| Kondisi | `database.default.hostname` | `APP_NETWORK` |
+|---|---|---|
+| Database via IP (homelab / server terpisah) | IP MySQL, mis. `192.168.1.50` | `default` (atau kosong) |
+| Database container di network Docker lokal | nama container, mis. `mysql` | `localnet` |
 
-- `DEV_ENV_FILE`: file environment yang di-mount ke container (default `.env.dev`).
-- `APP_NETWORK`: network container app. `localnet` bila database berupa container
-  di network tersebut, `default` (bridge biasa) bila database diakses lewat IP.
-- `DEV_APP_PORT`: port host untuk development (default `8082`).
-
-### Produksi
-
-```bash
-docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
-```
-
-Aplikasi terbuka di `http://localhost:8081/` (atau `APP_PORT`).
+`APP_NETWORK` hanya dibaca Compose. Template lengkap ada di file
+[`env`](env) (bagian DATABASE).
 
 ### Menghubungkan ke database container
 
@@ -66,7 +47,7 @@ Cari nama container dan alias yang terdaftar di network:
 docker network inspect localnet
 ```
 
-Lalu isi di `.env.dev.localnet`:
+Lalu isi di `.env`:
 
 ```ini
 database.default.hostname = <nama-container-database>
