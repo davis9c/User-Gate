@@ -20,6 +20,11 @@ class ApiPermissionSeeder extends Seeder
                 'description' => 'Membuat user baru melalui UserGateway.',
             ],
             [
+                'name'        => 'Create User via Link',
+                'code'        => 'user.create.link',
+                'description' => 'Membuat user melalui link unik registrasi.',
+            ],
+            [
                 'name'        => 'Update User',
                 'code'        => 'user.update',
                 'description' => 'Mengubah data user melalui UserGateway.',

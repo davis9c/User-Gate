@@ -192,4 +192,87 @@ class Users extends ApiController
             return $this->errorResponse($e);
         }
     }
+
+    /**
+     * Buat link registrasi akun baru dari app local.
+     * User pending INACTIVE dibuat sekarang; user melengkapi data via link.
+     */
+    public function registrationLink()
+    {
+        $permissionError = $this->requirePermission('user.create.link');
+
+        if ($permissionError !== null) {
+            return $permissionError;
+        }
+
+        $db          = db_connect();
+        $now         = date('Y-m-d H:i:s');
+        $code        = bin2hex(random_bytes(8));
+        $userId      = $this->generateUuid();
+        $placeholder = 'pending_' . substr($code, 0, 8);
+        $expiresAt   = date('Y-m-d H:i:s', strtotime('+7 days'));
+
+        $db->transStart();
+
+        $db->table('users')->insert([
+            'id'         => $userId,
+            'username'   => $placeholder,
+            'email'      => $placeholder . '@invalid.local',
+            'full_name'  => 'Pending User',
+            'status'     => 'INACTIVE',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        $db->table('user_registration_links')->insert([
+            'id'         => $this->generateUuid(),
+            'code'       => $code,
+            'user_id'    => $userId,
+            'email'      => '',
+            'full_name'  => '',
+            'status'     => 'ACTIVE',
+            'link_type'  => 'REGISTRATION',
+            'expires_at' => $expiresAt,
+            'created_at' => $now,
+        ]);
+
+        $db->transComplete();
+
+        if ($db->transStatus() === false) {
+            return $this->apiResponse->error(
+                $this->response,
+                'Failed to create registration link.',
+                500
+            );
+        }
+
+        return $this->apiResponse->success(
+            $this->response,
+            [
+                'code'       => $code,
+                'url'        => base_url('register-link/accept') . '?code=' . $code,
+                'link_type'  => 'REGISTRATION',
+                'status'     => 'ACTIVE',
+                'expires_at' => $expiresAt,
+                'user_id'    => $userId,
+            ],
+            'Registration link created successfully.',
+            201
+        );
+    }
+
+    private function generateUuid(): string
+    {
+        return sprintf(
+            '%04x%04x-%04x-%04x-%04x-%04x%04x%04x',
+            random_int(0, 0xffff),
+            random_int(0, 0xffff),
+            random_int(0, 0xffff),
+            random_int(0, 0x0fff) | 0x4000,
+            random_int(0, 0x3fff) | 0x8000,
+            random_int(0, 0xffff),
+            random_int(0, 0xffff),
+            random_int(0, 0xffff)
+        );
+    }
 }

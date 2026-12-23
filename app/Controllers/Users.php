@@ -4,6 +4,7 @@ namespace App\Controllers;
 
 use App\Libraries\DataTableServer;
 use App\Models\User;
+use App\Models\UserCredential;
 use App\Services\AuditService;
 use App\Services\RoleService;
 
@@ -23,8 +24,19 @@ class Users extends BaseController
             return $permission;
         }
 
+        // Link aktif dipakai tombol di tabel untuk membuka modal link.
+        $activeLinks = db_connect()
+            ->table('user_registration_links')
+            ->where('status', 'ACTIVE')
+            ->orderBy('created_at', 'DESC')
+            ->get()
+            ->getResultArray();
+
         // Baris tabel diambil lewat endpoint server-side (lihat data()).
-        return view('users/index', ['title' => 'Users']);
+        return view('users/index', [
+            'title'       => 'Users',
+            'activeLinks' => $activeLinks,
+        ]);
     }
 
     /**
@@ -41,7 +53,7 @@ class Users extends BaseController
 
         $table = new DataTableServer($this->request, $this->response, new User(), [
             'columns'      => ['full_name', 'username', 'email', 'status', 'created_at'],
-            'needed'       => ['id', 'registration_token'],
+            'needed'       => ['id'],
             'searchable'   => [0, 1, 2, 3, 4],
             'orderable'    => [0, 1, 2, 3, 4],
             'defaultOrder' => [['column' => 'created_at', 'dir' => 'DESC']],
@@ -56,29 +68,21 @@ class Users extends BaseController
                 . "   AND r.code = 'SUPER_ADMIN') AS is_super_admin",
             ],
             'map'          => static fn (array $row): array => [
-                'full_name'      => $row['full_name'] ?? '',
-                'username'       => $row['username'] ?? '',
-                'email'          => $row['email'] ?? '',
+                'full_name'      => $row['full_name'],
+                'username'       => $row['username'],
+                'email'          => $row['email'],
                 'status'         => $row['status'],
                 'created_at'     => $row['created_at'],
                 // Di luar allowlist `columns`, jadi tidak bisa dicari/diurutkan.
                 'is_super_admin' => (int) $row['is_super_admin'] > 0 ? 1 : 0,
                 'id'             => $row['id'],
-                // Hanya user yang belum mengisi data yang punya link.
-                'registration_url' => $row['registration_token'] !== null
-                    ? site_url('register/' . $row['registration_token'])
-                    : null,
             ],
         ]);
 
         return $table->respond();
     }
 
-    /**
-     * Buat user kosong. Admin tidak mengisi data apa pun; user melengkapi
-     * sendiri lewat link yang dibagikan.
-     */
-    public function create()
+    public function new()
     {
         $permission = $this->requireRolePermission('user.create');
 
@@ -86,50 +90,114 @@ class Users extends BaseController
             return $permission;
         }
 
-        // Token disimpan apa adanya karena admin harus bisa melihat link
-        // yang sama lagi. shortcut: belum ada expiry/regenerate, tambahkan
-        // kalau link perlu bisa dicabut sebelum dipakai.
-        $token = bin2hex(random_bytes(32));
-
-        $inserted = (new User())->insert([
-            'id'                 => $this->generateUuid(),
-            'username'           => null,
-            'email'              => null,
-            'full_name'          => null,
-            'status'             => 'INACTIVE',
-            'registration_token' => $token,
+        return view('users/create', [
+            'title' => 'Create User',
         ]);
+    }
 
-        if ($inserted === false) {
+    public function create()
+    {
+        $permission = $this->requireRolePermission('user.create');
+
+        if ($permission !== null) {
+            return $permission;
+        }
+        $rules = [
+            'full_name' => 'required|min_length[3]|max_length[150]',
+            'username'  => 'required|min_length[3]|max_length[100]|alpha_numeric',
+            'email'     => 'required|valid_email|max_length[255]',
+            'password'  => 'required|min_length[8]',
+            'password_confirmation' => 'required|matches[password]',
+            'status'    => 'required|in_list[ACTIVE,INACTIVE]',
+        ];
+
+        if (!$this->validate($rules)) {
+            $errors = $this->validator->getErrors();
+
             if ($this->request->isAJAX()) {
                 return $this->response
                     ->setStatusCode(422)
-                    ->setJSON([
-                        'status'  => false,
-                        'message' => 'Gagal membuat user.',
-                        'csrf'    => csrf_hash(),
-                    ]);
+                    ->setBody(view('partials/forms/user', [
+                        'mode'   => 'create',
+                        'errors' => $errors,
+                    ]));
             }
 
             return redirect()
-                ->to('/dashboard/users')
-                ->with('error', 'Gagal membuat user.');
+                ->back()
+                ->withInput()
+                ->with('errors', $errors);
         }
 
-        $url = site_url('register/' . $token);
+        $userModel       = new User();
+        $credentialModel = new UserCredential();
 
-        if ($this->request->isAJAX()) {
-            return $this->response->setJSON([
-                'status' => true,
-                'url'    => $url,
-                'csrf'   => csrf_hash(),
-            ]);
+        $username = trim($this->request->getPost('username'));
+        $email    = trim($this->request->getPost('email'));
+
+        if ($userModel->where('username', $username)->first()) {
+            return $this->userCreateFailed('Username sudah digunakan.');
+        }
+
+        if ($userModel->where('email', $email)->first()) {
+            return $this->userCreateFailed('Email sudah digunakan.');
+        }
+
+        $userId = $this->generateUuid();
+
+        $db = db_connect();
+
+        $db->transStart();
+
+        $userModel->insert([
+            'id'        => $userId,
+            'username'  => $username,
+            'email'     => $email,
+            'full_name' => trim($this->request->getPost('full_name')),
+            'status'    => $this->request->getPost('status'),
+        ]);
+
+        $credentialModel->insert([
+            'user_id'       => $userId,
+            'password_hash' => password_hash(
+                $this->request->getPost('password'),
+                PASSWORD_DEFAULT
+            ),
+        ]);
+
+        $db->transComplete();
+
+        if ($db->transStatus() === false) {
+            return redirect()
+                ->back()
+                ->withInput()
+                ->with('error', 'Gagal membuat user.');
         }
 
         return redirect()
             ->to('/dashboard/users')
-            ->with('success', 'User berhasil dibuat.')
-            ->with('registration_url', $url);
+            ->with('success', 'User berhasil dibuat.');
+    }
+
+    /**
+     * Kegagalan saat create user: balas 422 + form untuk AJAX,
+     * atau redirect seperti sebelumnya untuk request biasa.
+     */
+    private function userCreateFailed(string $message)
+    {
+        if ($this->request->isAJAX()) {
+            return $this->response
+                ->setStatusCode(422)
+                ->setBody(view('partials/forms/user', [
+                    'mode'   => 'create',
+                    'errors' => [$message],
+                ]));
+        }
+
+        return redirect()
+            ->back()
+            ->withInput()
+            ->with('error', $message);
     }
 
     /**
@@ -255,12 +323,10 @@ class Users extends BaseController
         }
 
         $userModel->update($id, [
-            'username'           => $username,
-            'email'              => $email,
-            'full_name'          => trim($this->request->getPost('full_name')),
-            'status'             => $this->request->getPost('status'),
-            // Admin mengisi data sendiri: link pendaftaran tidak berlaku lagi.
-            'registration_token' => null,
+            'username'  => $username,
+            'email'     => $email,
+            'full_name' => trim($this->request->getPost('full_name')),
+            'status'    => $this->request->getPost('status'),
         ]);
 
         return redirect()
@@ -484,10 +550,6 @@ class Users extends BaseController
         );
     }
 
-    /**
-     * Buat link reset password unik. Link yang masih valid dipakai ulang
-     * supaya konfirmasi kedua tidak mematikan link yang sudah dibagikan.
-     */
     public function resetPassword($id)
     {
         $permission = $this->requireRolePermission('user.update');
@@ -497,71 +559,419 @@ class Users extends BaseController
         }
 
         $userModel = new User();
-        $user      = $userModel->find($id);
 
-        if (! $user) {
-            return $this->resetPasswordFailed('User tidak ditemukan.');
+        $user = $userModel->find($id);
+
+        if (!$user) {
+            return redirect()
+                ->to('/dashboard/users')
+                ->with('error', 'User tidak ditemukan.');
         }
 
-        if (! empty($user['registration_token'])) {
-            return $this->resetPasswordFailed('User belum mengisi data pendaftaran.');
-        }
-
-        $expiresAt = $user['password_reset_expires_at'] ?? null;
-        $hasValidLink = ! empty($user['password_reset_token'])
-            && $expiresAt !== null
-            && strtotime($expiresAt) > time();
-
-        if ($hasValidLink) {
-            $token     = $user['password_reset_token'];
-            $expiresAt = $user['password_reset_expires_at'];
-        } else {
-            $token     = bin2hex(random_bytes(32));
-            $expiresAt = date('Y-m-d H:i:s', time() + 3600);
-
-            // Token disimpan apa adanya karena admin harus bisa menampilkan
-            // link yang sama lagi. shortcut: belum ada tombol cabut manual.
-            $updated = $userModel->update($id, [
-                'password_reset_token'      => $token,
-                'password_reset_expires_at' => $expiresAt,
-            ]);
-
-            if ($updated === false) {
-                return $this->resetPasswordFailed('Gagal membuat link reset.');
-            }
-        }
-
-        $url = site_url('reset-password/' . $token);
-
+        // Diminta dari modal: kirim form-nya saja, tanpa chrome halaman.
         if ($this->request->isAJAX()) {
-            return $this->response->setJSON([
-                'status'     => true,
-                'url'        => $url,
-                'expires_at' => $expiresAt,
-                'csrf'       => csrf_hash(),
-            ]);
+            return $this->response->setBody(
+                view('partials/forms/user_password', [
+                    'user'   => $user,
+                    'errors' => session()->getFlashdata('errors'),
+                ])
+            );
         }
 
-        return redirect()
-            ->to('/dashboard/users')
-            ->with('reset_url', $url)
-            ->with('reset_expires_at', $expiresAt);
+        return view('users/reset_password', [
+            'title' => 'Reset Password',
+            'user'  => $user,
+        ]);
     }
 
-    private function resetPasswordFailed(string $message)
+    /**
+     * Link reset password (publik): tampilkan form password baru.
+     *
+     * @return mixed
+     */
+    public function passwordResetAccept($code = null)
     {
-        if ($this->request->isAJAX()) {
-            return $this->response
-                ->setStatusCode(422)
-                ->setJSON([
-                    'status'  => false,
-                    'message' => $message,
-                    'csrf'    => csrf_hash(),
-                ]);
+        $code = $code ?? $this->request->getGet('code');
+        $link = $this->findPasswordResetLink($code);
+
+        if (! is_array($link)) {
+            return $link;
+        }
+
+        return view('reset_link/index', [
+            'title'  => 'Reset Password',
+            'code'   => $link['code'],
+            'errors' => [],
+            'error'  => null,
+        ]);
+    }
+
+    /**
+     * Link reset password (publik): simpan password baru lalu aktifkan login.
+     *
+     * @return mixed
+     */
+    public function passwordResetProcess($code = null)
+    {
+        $code = $code ?? $this->request->getGet('code') ?? $this->request->getPost('code');
+        $link = $this->findPasswordResetLink($code);
+
+        if (! is_array($link)) {
+            return $link;
+        }
+
+        $rules = [
+            'password'              => 'required|min_length[8]',
+            'password_confirmation' => 'required|matches[password]',
+        ];
+
+        if (! $this->validate($rules)) {
+            return view('reset_link/index', [
+                'title'  => 'Reset Password',
+                'code'   => $link['code'],
+                'errors' => $this->validator->getErrors(),
+                'error'  => null,
+            ]);
+        }
+
+        if (empty($link['user_id'])) {
+            return $this->badResetLink('Link reset password tidak valid.');
+        }
+
+        if (! (new User())->find($link['user_id'])) {
+            return $this->badResetLink('User tidak ditemukan.');
+        }
+
+        $db = db_connect();
+        $db->transStart();
+
+        $credentialModel = new UserCredential();
+        $credential      = $credentialModel->where('user_id', $link['user_id'])->first();
+        $hash            = password_hash($this->request->getPost('password'), PASSWORD_DEFAULT);
+
+        if ($credential) {
+            $credentialModel->update($credential['id'], [
+                'password_hash' => $hash,
+                'updated_at'    => date('Y-m-d H:i:s'),
+            ]);
+        } else {
+            $credentialModel->insert([
+                'user_id'       => $link['user_id'],
+                'password_hash' => $hash,
+                'created_at'    => date('Y-m-d H:i:s'),
+                'updated_at'    => date('Y-m-d H:i:s'),
+            ]);
+        }
+
+        $db->table('user_registration_links')
+            ->where('code', $link['code'])
+            ->update([
+                'status'     => 'USED',
+                'updated_at' => date('Y-m-d H:i:s'),
+            ]);
+
+        $db->transComplete();
+
+        if ($db->transStatus() === false) {
+            return $this->badResetLink('Gagal menyimpan password.');
+        }
+
+        return redirect()
+            ->to('/login')
+            ->with('success', 'Password berhasil direset. Silakan login.');
+    }
+
+    /**
+     * Ambil link reset password yang masih ACTIVE dan belum expired.
+     *
+     * @return array|ResponseInterface
+     */
+    private function findPasswordResetLink(?string $code)
+    {
+        if ($code === null || $code === '') {
+            return $this->badResetLink('Kode link reset password tidak valid.');
+        }
+
+        $db   = db_connect();
+        $link = $db->table('user_registration_links')
+            ->where('code', $code)
+            ->where('link_type', 'PASSWORD_RESET')
+            ->get()
+            ->getRowArray();
+
+        if (! $link) {
+            return $this->badResetLink('Link reset password tidak valid.');
+        }
+
+        $expired = $link['expires_at'] && strtotime($link['expires_at']) < time();
+
+        if ($link['status'] !== 'ACTIVE' || $expired) {
+            if ($link['status'] === 'ACTIVE') {
+                $db->table('user_registration_links')
+                    ->where('code', $code)
+                    ->update([
+                        'status'     => 'EXPIRED',
+                        'updated_at' => date('Y-m-d H:i:s'),
+                    ]);
+            }
+
+            return $this->badResetLink('Link reset password sudah kadaluarsa.');
+        }
+
+        return $link;
+    }
+
+    /**
+     * Balas link reset password yang tidak valid.
+     */
+    private function badResetLink(string $message)
+    {
+        return $this->response
+            ->setStatusCode(404)
+            ->setBody(view('reset_link/index', [
+                'title'  => 'Link Tidak Valid',
+                'code'   => '',
+                'errors' => [],
+                'error'  => $message,
+            ]));
+    }
+
+    private function resetPasswordForm($user, array $errors = [], ?string $error = null)
+    {
+        if ($errors === [] && $error !== null) {
+            $errors = [$error];
+        }
+
+        return $this->response
+            ->setStatusCode(422)
+            ->setBody(view('partials/forms/user_password', [
+                'user'   => $user,
+                'errors' => $errors,
+            ]));
+    }
+
+    public function updatePassword($id)
+    {
+        $permission = $this->requireRolePermission('user.update');
+
+        if ($permission !== null) {
+            return $permission;
+        }
+
+        $userModel = new User();
+
+        $user = $userModel->find($id);
+
+        if (!$user) {
+            return redirect()
+                ->to('/dashboard/users')
+                ->with('error', 'User tidak ditemukan.');
+        }
+
+        $rules = [
+            'password'              => 'required|min_length[8]',
+            'password_confirmation' => 'required|matches[password]',
+        ];
+
+        if (! $this->validate($rules)) {
+            $errors = $this->validator->getErrors();
+
+            if ($this->request->isAJAX()) {
+                return $this->resetPasswordForm($user, $errors);
+            }
+
+            return redirect()
+                ->back()
+                ->withInput()
+                ->with('errors', $errors);
+        }
+
+        $credentialModel = new UserCredential();
+
+        $credential = $credentialModel
+            ->where('user_id', $id)
+            ->first();
+
+        if (! $credential) {
+            if ($this->request->isAJAX()) {
+                return $this->resetPasswordForm($user, [], 'Credential user tidak ditemukan.');
+            }
+
+            return redirect()
+                ->back()
+                ->withInput()
+                ->with('error', 'Credential user tidak ditemukan.');
+        }
+
+        $credentialModel->update($credential['id'], [
+            'password_hash' => password_hash(
+                $this->request->getPost('password'),
+                PASSWORD_DEFAULT
+            ),
+        ]);
+
+        return redirect()
+            ->to('/dashboard/users')
+            ->with('success', 'Password user berhasil diperbarui.');
+    }
+
+    /**
+     * Buat link registrasi: user INACTIVE + link ACTIVE dalam satu transaksi.
+     */
+    public function createRegistrationLink()
+    {
+        $permission = $this->requireRolePermission('user.create.link');
+
+        if ($permission !== null) {
+            return $permission;
+        }
+
+        $db          = db_connect();
+        $now         = date('Y-m-d H:i:s');
+        $code        = bin2hex(random_bytes(8));
+        $userId      = $this->generateUuid();
+        $placeholder = 'pending_' . substr($code, 0, 8);
+
+        $db->transStart();
+
+        $db->table('users')->insert([
+            'id'         => $userId,
+            'username'   => $placeholder,
+            'email'      => $placeholder . '@invalid.local',
+            'full_name'  => 'Pending User',
+            'status'     => 'INACTIVE',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        $db->table('user_registration_links')->insert([
+            'id'         => $this->generateUuid(),
+            'code'       => $code,
+            'user_id'    => $userId,
+            'email'      => '',
+            'full_name'  => '',
+            'status'     => 'ACTIVE',
+            'link_type'  => 'REGISTRATION',
+            'expires_at' => date('Y-m-d H:i:s', strtotime('+7 days')),
+            'created_at' => $now,
+        ]);
+
+        $db->transComplete();
+
+        if ($db->transStatus() === false) {
+            return redirect()
+                ->to('/dashboard/users')
+                ->with('error', 'Gagal membuat link registrasi.');
         }
 
         return redirect()
             ->to('/dashboard/users')
-            ->with('error', $message);
+            ->with('success', 'Link registrasi berhasil dibuat.')
+            ->with('reg_code', $code);
+    }
+
+    /**
+     * Buat link reset password untuk user yang sudah ada.
+     */
+    public function createPasswordResetLink()
+    {
+        $permission = $this->requireRolePermission('user.update');
+
+        if ($permission !== null) {
+            return $permission;
+        }
+
+        $userId = (string) $this->request->getPost('user_id');
+        $user   = (new User())->find($userId);
+
+        if (! $user) {
+            return redirect()
+                ->to('/dashboard/users')
+                ->with('error', 'User tidak ditemukan.');
+        }
+
+        $db       = db_connect();
+        $existing = $db->table('user_registration_links')
+            ->where('user_id', $userId)
+            ->where('status', 'ACTIVE')
+            ->countAllResults();
+
+        if ($existing > 0) {
+            return redirect()
+                ->to('/dashboard/users')
+                ->with('error', 'User ini masih punya link aktif. Revoke dulu sebelum membuat link baru.');
+        }
+
+        $code = bin2hex(random_bytes(8));
+
+        $db->table('user_registration_links')->insert([
+            'id'         => $this->generateUuid(),
+            'code'       => $code,
+            'user_id'    => $userId,
+            'email'      => $user['email'],
+            'full_name'  => $user['full_name'],
+            'status'     => 'ACTIVE',
+            'link_type'  => 'PASSWORD_RESET',
+            'expires_at' => date('Y-m-d H:i:s', strtotime('+7 days')),
+            'created_at' => date('Y-m-d H:i:s'),
+        ]);
+
+        return redirect()
+            ->to('/dashboard/users')
+            ->with('success', 'Link reset password berhasil dibuat.')
+            ->with('reset_code', $code);
+    }
+
+    /**
+     * Batalkan link ACTIVE. Link registrasi ikut menghapus user pending;
+     * link reset password hanya mengubah status (user tetap ada).
+     */
+    public function revokeRegistrationLink()
+    {
+        $permission = $this->requireRolePermission('user.create.link');
+
+        if ($permission !== null) {
+            return $permission;
+        }
+
+        $code = (string) $this->request->getPost('code');
+        $db   = db_connect();
+        $link = $db->table('user_registration_links')
+            ->where('code', $code)
+            ->get()
+            ->getRowArray();
+
+        if (! $link || $link['status'] !== 'ACTIVE') {
+            return redirect()
+                ->to('/dashboard/users')
+                ->with('error', 'Link tidak valid atau sudah tidak aktif.');
+        }
+
+        $db->transStart();
+
+        if ($link['link_type'] === 'REGISTRATION' && ! empty($link['user_id'])) {
+            $db->table('user_credentials')->where('user_id', $link['user_id'])->delete();
+            $db->table('user_roles')->where('user_id', $link['user_id'])->delete();
+            $db->table('users')->where('id', $link['user_id'])->delete();
+        }
+
+        $db->table('user_registration_links')
+            ->where('code', $code)
+            ->update([
+                'status'     => 'EXPIRED',
+                'updated_at' => date('Y-m-d H:i:s'),
+            ]);
+
+        $db->transComplete();
+
+        if ($db->transStatus() === false) {
+            return redirect()
+                ->to('/dashboard/users')
+                ->with('error', 'Gagal membatalkan link.');
+        }
+
+        return redirect()
+            ->to('/dashboard/users')
+            ->with('success', 'Link dibatalkan.');
     }
 }

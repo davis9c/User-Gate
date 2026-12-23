@@ -8,36 +8,10 @@
     </div>
 
 <?php endif; ?>
-
 <?php if (session()->getFlashdata('error')): ?>
 
     <div class="alert alert-danger">
         <?= esc(session()->getFlashdata('error')) ?>
-    </div>
-
-<?php endif; ?>
-
-<?php if (session()->getFlashdata('reset_url')): ?>
-
-    <div class="alert alert-warning">
-        <div class="fw-semibold mb-1">Link reset password:</div>
-        <a href="<?= esc(session()->getFlashdata('reset_url')) ?>">
-            <?= esc(session()->getFlashdata('reset_url')) ?>
-        </a>
-        <div class="form-text">
-            Berlaku sampai <?= esc(session()->getFlashdata('reset_expires_at')) ?>.
-        </div>
-    </div>
-
-<?php endif; ?>
-
-<?php if (session()->getFlashdata('registration_url')): ?>
-
-    <div class="alert alert-warning">
-        <div class="fw-semibold mb-1">Link pendaftaran user:</div>
-        <a href="<?= esc(session()->getFlashdata('registration_url')) ?>">
-            <?= esc(session()->getFlashdata('registration_url')) ?>
-        </a>
     </div>
 
 <?php endif; ?>
@@ -51,13 +25,12 @@
         </p>
     </div>
 
-    <button
-        type="button"
-        class="btn btn-primary"
-        data-bs-toggle="modal"
-        data-bs-target="#modalUserCreate">
-        Create User
-    </button>
+    <form method="post" action="<?= site_url('dashboard/users/reg-link') ?>">
+        <?= csrf_field() ?>
+        <button type="submit" class="btn btn-primary">
+            <i class="fas fa-link"></i> Buat Reg Link
+        </button>
+    </form>
 
 </div>
 
@@ -65,8 +38,6 @@
 
     <div class="card-body">
 
-        <!-- Baris tabel diisi lewat server-side (Users::data), bukan dirender
-             di sini, supaya tabel tetap ringan untuk data yang banyak. -->
         <table id="tblUsers" class="table table-hover align-middle w-100">
 
             <thead>
@@ -102,50 +73,12 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
 
-            <div class="modal-body">
-
-                <div id="fUserCreateIntro">
-                    <form id="fUserCreate" method="post" action="<?= site_url('dashboard/users/create') ?>">
-                        <?= csrf_field() ?>
-
-                        <p class="mb-0">
-                            User akan dibuat dengan ID acak tanpa nama, username, atau email.
-                            Statusnya INACTIVE sampai user mengisi link pendaftaran.
-                        </p>
-                    </form>
-                </div>
-
-                <div id="fUserCreateResult" hidden>
-                    <p class="text-muted">
-                        Kirim URL ini ke user. Link berlaku sampai form pendaftaran diisi.
-                    </p>
-
-                    <div class="input-group">
-                        <input
-                            type="text"
-                            class="form-control"
-                            id="fUserCreateUrl"
-                            readonly>
-
-                        <button
-                            type="button"
-                            class="btn btn-outline-secondary"
-                            id="fUserCreateCopy">
-                            Copy
-                        </button>
-                    </div>
-
-                    <div class="form-text text-success" id="fUserCreateFeedback" hidden>
-                        Link tersalin.
-                    </div>
-                </div>
-
-                <div class="alert alert-danger mt-3 mb-0" id="fUserCreateError" hidden></div>
-
+            <div class="modal-body" style="max-height: 75vh; overflow-y: auto;" data-form-slot>
+                <?= view('partials/forms/user', ['mode' => 'create', 'errors' => null]) ?>
             </div>
 
             <div class="modal-footer">
-                <button type="submit" form="fUserCreate" class="btn btn-primary" id="fUserCreateSubmit">
+                <button type="submit" form="fUserCreate" class="btn btn-primary" data-modal-submit>
                     Create User
                 </button>
                 <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
@@ -168,7 +101,7 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
 
-            <div class="modal-body" style="max-height: 75vh; overflow-y: auto;">
+            <div style="max-height: 75vh; overflow-y: auto;" data-form-slot>
                 <?= view('partials/forms/user', ['mode' => 'edit', 'errors' => null]) ?>
             </div>
 
@@ -192,61 +125,26 @@
         <div class="modal-content">
 
             <div class="modal-header">
-                <h5 class="modal-title">Reset Password</h5>
+                <h5 class="modal-title">Buat Link Reset Password</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
 
             <div class="modal-body">
-
-                <div id="fUserResetConfirm">
-                    <p>
-                        Yakin reset password untuk
-                        <strong id="fUserResetName"></strong>?
-                    </p>
-                    <p class="text-muted mb-0">
-                        Link reset unik akan dibuat dan berlaku selama 60 menit.
-                    </p>
-
-                    <form id="fUserResetLink" method="post" action="">
-                        <?= csrf_field() ?>
-                    </form>
-                </div>
-
-                <div id="fUserResetResult" hidden>
-                    <p class="text-muted">
-                        Kirim URL ini ke user. Link hanya bisa dipakai sekali.
-                    </p>
-
-                    <div class="input-group">
-                        <input
-                            type="text"
-                            class="form-control"
-                            id="fUserResetUrl"
-                            readonly>
-
-                        <button
-                            type="button"
-                            class="btn btn-outline-secondary"
-                            id="fUserResetCopy">
-                            Copy
-                        </button>
-                    </div>
-
-                    <div class="form-text text-success" id="fUserResetFeedback" hidden>
-                        Link tersalin.
-                    </div>
-
-                    <div class="form-text" id="fUserResetExpires"></div>
-                </div>
-
-                <div class="alert alert-danger mt-3 mb-0" id="fUserResetError" hidden></div>
-
+                <p class="mb-0">
+                    Buat link reset password untuk user
+                    <strong id="resetLinkTarget">-</strong>?
+                    Link berlaku 7 hari dan hanya bisa dipakai sekali.
+                </p>
             </div>
 
             <div class="modal-footer">
-                <button type="submit" form="fUserResetLink" class="btn btn-warning" id="fUserResetSubmit">
-                    Ya, Buat Link Reset
-                </button>
+                <form method="post" action="<?= site_url('dashboard/users/reset-link') ?>" class="d-inline">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="user_id" id="resetLinkUserId">
+                    <button type="submit" class="btn btn-warning">
+                        Ya, Buat Link Reset
+                    </button>
+                </form>
                 <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
                     Batal
                 </button>
@@ -266,8 +164,8 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
 
-            <div class="modal-body" style="max-height: 75vh; overflow-y: auto;">
-                <?= view('partials/forms/user', ['mode' => 'role', 'errors' => null]) ?>
+            <div style="max-height: 75vh; overflow-y: auto;" data-form-slot>
+                <?= view('partials/forms/user_role', ['user' => [], 'isSuperAdmin' => false, 'error' => null]) ?>
             </div>
 
             <div class="modal-footer">
@@ -284,85 +182,132 @@
 
 </div>
 
-<div class="modal fade" id="modalUserShare" tabindex="-1" aria-hidden="true">
-
+<!-- Reg Link Modal -->
+<div class="modal fade" id="modalRegLink" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
 
             <div class="modal-header">
-                <h5 class="modal-title">Bagikan Link</h5>
+                <h5 class="modal-title" id="modalLinkTitle">Link</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
 
-            <div class="modal-body">
-
-                <p class="text-muted">
-                    Kirim URL ini ke user. Link hanya bisa dipakai sekali dan mati
-                    setelah form pendaftaran disubmit.
-                </p>
-
-                <div class="input-group">
-                    <input
-                        type="text"
-                        class="form-control"
-                        id="fUserShareUrl"
-                        readonly>
-
-                    <button
-                        type="button"
-                        class="btn btn-outline-secondary"
-                        id="fUserShareCopy">
-                        Copy
-                    </button>
+            <div class="modal-body p-4">
+                <div class="mb-3">
+                    <div class="form-label">Kode Link</div>
+                    <div class="bg-body-tertiary border rounded p-2 small text-break">
+                        <code id="modalLinkCodeDisplay"></code>
+                    </div>
                 </div>
 
-                <div class="form-text text-success" id="fUserShareFeedback" hidden>
-                    Link tersalin.
+                <div class="mb-3">
+                    <div class="form-label" id="modalLinkUrlLabel">URL</div>
+                    <div class="bg-body-tertiary border rounded p-2 small text-break">
+                        <code id="modalLinkUrlDisplay"></code>
+                    </div>
                 </div>
 
+                <div class="row g-3">
+                    <div class="col-6">
+                        <div class="form-label">Kadaluarsa</div>
+                        <div id="modalLinkExpiresDisplay" class="small"></div>
+                    </div>
+                    <div class="col-6">
+                        <div class="form-label">Status</div>
+                        <div id="modalLinkStatusDisplay" class="small"></div>
+                    </div>
+                </div>
+
+                <form method="post" id="fRegLinkRevoke"
+                    action="<?= site_url('dashboard/users/reg-link/revoke') ?>"
+                    onsubmit="return confirm('Yakin ingin membatalkan link ini?')">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="code" id="modalLinkRevokeCode">
+                </form>
             </div>
 
             <div class="modal-footer">
-                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
-                    Tutup
-                </button>
+                <button type="button" class="btn btn-outline-danger" id="modalLinkRevokeBtn">Revoke</button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Tutup</button>
+                <button type="button" class="btn btn-primary" id="modalLinkCopyBtn">Salin URL</button>
             </div>
 
         </div>
     </div>
-
 </div>
 <?= $this->endSection() ?>
 
 <?= $this->section('scripts') ?>
-<script>
-    var editBase = '<?= site_url('dashboard/users/edit') ?>';
-    var passBase = '<?= site_url('dashboard/users/reset-password') ?>';
-    var roleBase = '<?= site_url('dashboard/users/role') ?>';
+<?php
+    // Peta user_id -> link aktif untuk tombol di tabel, dan code -> link
+    // untuk membuka modal. Link registrasi dan reset ditampilkan di kolom Action.
+    $regByUser   = [];
+    $resetByUser = [];
+    $linkByCode  = [];
 
-    var usersTable = initServerSideTable('#tblUsers', {
+    foreach ($activeLinks as $link) {
+        if (empty($link['user_id'])) {
+            continue;
+        }
+
+        $isReset = ($link['link_type'] ?? 'REGISTRATION') === 'PASSWORD_RESET';
+
+        $info = [
+            'code'    => $link['code'],
+            'type'    => $isReset ? 'PASSWORD_RESET' : 'REGISTRATION',
+            'url'     => base_url($isReset ? 'password-reset/accept' : 'register-link/accept')
+                . '?code=' . $link['code'],
+            'expires' => $link['expires_at'] ? date('d M Y, H:i', strtotime($link['expires_at'])) : 'Never',
+            'status'  => $link['status'],
+        ];
+
+        if ($isReset) {
+            $resetByUser[$link['user_id']] = $info;
+        } else {
+            $regByUser[$link['user_id']] = $info;
+        }
+
+        $linkByCode[$link['code']] = $info;
+    }
+
+    // Link yang baru dibuat: langsung buka modalnya.
+    $autoLink = null;
+    $newCode  = session()->getFlashdata('reg_code') ?? session()->getFlashdata('reset_code');
+
+    if ($newCode && isset($linkByCode[$newCode])) {
+        $autoLink = $newCode;
+    }
+?>
+<script>
+    window.regLinkByUser = <?= json_encode($regByUser) ?>;
+    window.resetLinkByUser = <?= json_encode($resetByUser) ?>;
+    window.linkByCode = <?= json_encode($linkByCode) ?>;
+
+    var regEditBase = '<?= site_url('dashboard/users/edit') ?>';
+    var regRoleBase = '<?= site_url('dashboard/users/role') ?>';
+
+    function openRegLinkModal(info) {
+        var isReset = info.type === 'PASSWORD_RESET';
+
+        document.querySelector('#modalLinkTitle').textContent   = isReset ? 'Link Reset Password' : 'Link Registrasi';
+        document.querySelector('#modalLinkUrlLabel').textContent = isReset ? 'URL Reset Password' : 'URL Registrasi';
+        document.querySelector('#modalLinkCodeDisplay').textContent    = info.code;
+        document.querySelector('#modalLinkUrlDisplay').textContent     = info.url;
+        document.querySelector('#modalLinkExpiresDisplay').textContent = info.expires;
+        document.querySelector('#modalLinkStatusDisplay').textContent  = info.status;
+        document.querySelector('#modalLinkRevokeCode').value = info.code;
+
+        new bootstrap.Modal(document.querySelector('#modalRegLink')).show();
+    }
+
+    initServerSideTable('#tblUsers', {
         ajax: '<?= site_url('dashboard/users/data') ?>',
         // Samakan dengan urutan default di controller.
         order: [[4, 'desc']],
         columns: [
-            {
-                data: 'full_name',
-                render: function (value) {
-                    return value !== '' ? dtEscape(value) : '<span class="text-muted">-</span>';
-                }
-            },
-            {
-                data: 'username',
-                render: function (value) {
-                    return value !== '' ? dtEscape(value) : '<span class="text-muted">-</span>';
-                }
-            },
-            {
-                data: 'email',
-                render: function (value) {
-                    return value !== '' ? dtEscape(value) : '<span class="text-muted">-</span>';
-                }
-            },
+            { data: 'full_name' },
+            { data: 'username' },
+            { data: 'email' },
             {
                 data: 'status',
                 render: function (value) {
@@ -392,28 +337,23 @@
                 searchable: false,
                 exportable: false,
                 render: function (value, type, row) {
-                    // User kosong: satu-satunya aksi yang masuk akal adalah
-                    // membagikan link pendaftaran.
-                    if (row.registration_url) {
-                        var label = row.full_name || row.username || value;
-
-                        return '<button type="button" class="btn btn-sm btn-outline-primary js-user-share"' +
-                            ' data-bs-toggle="modal" data-bs-target="#modalUserShare"' +
-                            ' data-url="' + dtEscape(row.registration_url) + '"' +
-                            ' data-label="' + dtEscape(label) + '">Bagikan Link</button>';
-                    }
-
                     var isSuperAdmin = row.is_super_admin === 1;
+                    // Reset password membuat link baru, sedangkan satu user
+                    // hanya boleh punya satu link aktif. Kalau sudah ada link,
+                    // tombol reset disembunyikan; link dibuka dari kolom Action.
+                    var isReset = !!window.resetLinkByUser[row.id];
+                    var link = window.regLinkByUser[row.id] || window.resetLinkByUser[row.id];
 
-                    return '<div class="d-flex gap-1">' +
+                    return '<div class="d-flex gap-1 flex-wrap">' +
                         '<button type="button" class="btn btn-sm btn-outline-primary js-user-edit"' +
                         ' data-bs-toggle="modal" data-bs-target="#modalUserEdit"' +
                         ' data-id="' + dtEscape(value) + '"' +
                         ' data-name="' + dtEscape(row.full_name) + '">Edit</button>' +
-                        '<button type="button" class="btn btn-sm btn-outline-warning js-user-password"' +
-                        ' data-bs-toggle="modal" data-bs-target="#modalUserPassword"' +
-                        ' data-id="' + dtEscape(value) + '"' +
-                        ' data-username="' + dtEscape(row.username) + '">Reset Password</button>' +
+                        (link ? '' :
+                            '<button type="button" class="btn btn-sm btn-outline-warning js-user-password"' +
+                            ' data-bs-toggle="modal" data-bs-target="#modalUserPassword"' +
+                            ' data-id="' + dtEscape(value) + '"' +
+                            ' data-username="' + dtEscape(row.username) + '">Reset Password</button>') +
                         '<button type="button" class="btn btn-sm ' +
                         (isSuperAdmin ? 'btn-outline-danger' : 'btn-outline-dark') + ' js-user-role"' +
                         ' data-bs-toggle="modal" data-bs-target="#modalUserRole"' +
@@ -421,12 +361,19 @@
                         ' data-username="' + dtEscape(row.username) + '">' +
                         (isSuperAdmin ? 'Cabut Super Admin' : 'Jadikan Super Admin') +
                         '</button>' +
+                        (link ? '<button type="button" class="btn btn-sm ' +
+                            (isReset ? 'btn-outline-warning' : 'btn-outline-primary') +
+                            ' js-link" data-code="' + dtEscape(link.code) + '">' +
+                            (isReset ? 'Lihat Link Reset' : 'Lihat Link') +
+                            '</button>' : '') +
                         '</div>';
                 }
-            }
+            },
+
         ]
     });
 
+    initModalForm('#modalUserCreate');
     initModalForm('#modalUserEdit');
     initModalForm('#modalUserRole');
 
@@ -437,30 +384,10 @@
     // Delegasi: tombol Edit / Reset dirender ulang setiap draw, jadi
     // listener dipasang sekali di document, bukan per elemen.
     document.addEventListener('click', function (event) {
-        var shareBtn = event.target.closest('.js-user-share');
         var editBtn = event.target.closest('.js-user-edit');
         var passBtn = event.target.closest('.js-user-password');
         var roleBtn = event.target.closest('.js-user-role');
-
-        if (shareBtn) {
-            var shareTitle = document.querySelector('#modalUserShare .modal-title');
-            var shareInput = document.getElementById('fUserShareUrl');
-            var shareFeedback = document.getElementById('fUserShareFeedback');
-
-            if (shareTitle) {
-                shareTitle.textContent = 'Bagikan Link - ' + shareBtn.dataset.label;
-            }
-
-            if (shareInput) {
-                shareInput.value = shareBtn.dataset.url;
-            }
-
-            if (shareFeedback) {
-                shareFeedback.hidden = true;
-            }
-
-            return;
-        }
+        var linkBtn = event.target.closest('.js-link');
 
         if (editBtn) {
             var title = document.querySelector('#modalUserEdit .modal-title');
@@ -469,51 +396,13 @@
                 title.textContent = 'Edit User - ' + editBtn.dataset.name;
             }
 
-            loadModalForm(editBase + '/' + encodeURIComponent(editBtn.dataset.id), '#modalUserEdit');
+            loadModalForm(regEditBase + '/' + encodeURIComponent(editBtn.dataset.id), '#modalUserEdit');
             return;
         }
 
         if (passBtn) {
-            var passTitle = document.querySelector('#modalUserPassword .modal-title');
-            var resetForm = document.getElementById('fUserResetLink');
-            var resetName = document.getElementById('fUserResetName');
-            var resetResult = document.getElementById('fUserResetResult');
-            var resetConfirm = document.getElementById('fUserResetConfirm');
-            var resetError = document.getElementById('fUserResetError');
-            var resetSubmit = document.getElementById('fUserResetSubmit');
-
-            if (passTitle) {
-                passTitle.textContent = 'Reset Password - ' + passBtn.dataset.username;
-            }
-
-            if (resetName) {
-                resetName.textContent = passBtn.dataset.username;
-            }
-
-            if (resetForm) {
-                resetForm.setAttribute(
-                    'action',
-                    passBase + '/' + encodeURIComponent(passBtn.dataset.id)
-                );
-            }
-
-            if (resetConfirm) {
-                resetConfirm.hidden = false;
-            }
-
-            if (resetResult) {
-                resetResult.hidden = true;
-            }
-
-            if (resetError) {
-                resetError.hidden = true;
-            }
-
-            if (resetSubmit) {
-                resetSubmit.hidden = false;
-                resetSubmit.disabled = false;
-            }
-
+            document.querySelector('#resetLinkTarget').textContent = passBtn.dataset.username;
+            document.querySelector('#resetLinkUserId').value = passBtn.dataset.id;
             return;
         }
 
@@ -524,204 +413,52 @@
                 roleTitle.textContent = 'Role - ' + roleBtn.dataset.username;
             }
 
-            loadModalForm(roleBase + '/' + encodeURIComponent(roleBtn.dataset.id), '#modalUserRole');
+            loadModalForm(regRoleBase + '/' + encodeURIComponent(roleBtn.dataset.id), '#modalUserRole');
+            return;
+        }
+
+        if (linkBtn) {
+            openRegLinkModal(window.linkByCode[linkBtn.dataset.code]);
         }
     });
 
-    var shareCopyBtn = document.getElementById('fUserShareCopy');
+    document.querySelector('#modalLinkCopyBtn').addEventListener('click', function () {
+        var text = document.querySelector('#modalLinkUrlDisplay').textContent;
 
-    if (shareCopyBtn) {
-        shareCopyBtn.addEventListener('click', function () {
-            var input = document.getElementById('fUserShareUrl');
+        function done() {
+            var btn = document.querySelector('#modalLinkCopyBtn');
+            var original = btn.textContent;
 
-            copyToClipboard(
-                input ? input.value : '',
-                document.getElementById('fUserShareFeedback'),
-                shareCopyBtn
-            );
-        });
-    }
+            btn.textContent = 'Tersalin!';
 
-    var createModal = document.getElementById('modalUserCreate');
+            setTimeout(function () {
+                btn.textContent = original;
+            }, 1500);
+        }
 
-    if (createModal) {
-        createModal.addEventListener('show.bs.modal', function () {
-            document.getElementById('fUserCreateIntro').hidden = false;
-            document.getElementById('fUserCreateResult').hidden = true;
-            document.getElementById('fUserCreateError').hidden = true;
-            document.getElementById('fUserCreateFeedback').hidden = true;
-            document.getElementById('fUserCreateUrl').value = '';
+        if (navigator.clipboard) {
+            navigator.clipboard.writeText(text).then(done, function () {
+                document.execCommand('copy');
+                done();
+            });
+        } else {
+            var area = document.createElement('textarea');
 
-            var createSubmit = document.getElementById('fUserCreateSubmit');
+            area.value = text;
+            document.body.appendChild(area);
+            area.select();
+            document.execCommand('copy');
+            document.body.removeChild(area);
+            done();
+        }
+    });
 
-            if (createSubmit) {
-                createSubmit.hidden = false;
-                createSubmit.disabled = false;
-            }
-        });
-    }
+    document.querySelector('#modalLinkRevokeBtn').addEventListener('click', function () {
+        document.querySelector('#fRegLinkRevoke').submit();
+    });
 
-    var createForm = document.getElementById('fUserCreate');
-
-    if (createForm) {
-        createForm.addEventListener('submit', function (event) {
-            event.preventDefault();
-
-            var submitBtn = document.getElementById('fUserCreateSubmit');
-            var errorBox = document.getElementById('fUserCreateError');
-
-            if (submitBtn) {
-                submitBtn.disabled = true;
-            }
-
-            if (errorBox) {
-                errorBox.hidden = true;
-            }
-
-            fetch(createForm.getAttribute('action'), {
-                method: 'POST',
-                body: new FormData(createForm),
-                headers: { 'X-Requested-With': 'XMLHttpRequest' },
-                redirect: 'manual',
-            })
-                .then(function (response) {
-                    return response.json().catch(function () {
-                        return null;
-                    }).then(function (data) {
-                        // POST memutar token CSRF; samakan token form lain.
-                        if (data && data.csrf) {
-                            applyCsrfToken(data.csrf);
-                        }
-
-                        if (!response.ok || !data || !data.url) {
-                            throw new Error(
-                                (data && data.message) || 'Gagal membuat user.'
-                            );
-                        }
-
-                        return data;
-                    });
-                })
-                .then(function (data) {
-                    document.getElementById('fUserCreateIntro').hidden = true;
-                    document.getElementById('fUserCreateResult').hidden = false;
-                    document.getElementById('fUserCreateUrl').value = data.url;
-                    document.getElementById('fUserCreateFeedback').hidden = true;
-
-                    if (submitBtn) {
-                        submitBtn.hidden = true;
-                    }
-
-                    // Baris baru langsung muncul di belakang modal.
-                    if (usersTable) {
-                        usersTable.ajax.reload(null, false);
-                    }
-                })
-                .catch(function (error) {
-                    if (errorBox) {
-                        errorBox.textContent = error.message;
-                        errorBox.hidden = false;
-                    }
-
-                    if (submitBtn) {
-                        submitBtn.disabled = false;
-                    }
-                });
-        });
-    }
-
-    var createCopyBtn = document.getElementById('fUserCreateCopy');
-
-    if (createCopyBtn) {
-        createCopyBtn.addEventListener('click', function () {
-            var input = document.getElementById('fUserCreateUrl');
-
-            copyToClipboard(
-                input ? input.value : '',
-                document.getElementById('fUserCreateFeedback'),
-                createCopyBtn
-            );
-        });
-    }
-
-    var resetLinkForm = document.getElementById('fUserResetLink');
-
-    if (resetLinkForm) {
-        resetLinkForm.addEventListener('submit', function (event) {
-            event.preventDefault();
-
-            var submitBtn = document.getElementById('fUserResetSubmit');
-            var errorBox = document.getElementById('fUserResetError');
-
-            if (submitBtn) {
-                submitBtn.disabled = true;
-            }
-
-            if (errorBox) {
-                errorBox.hidden = true;
-            }
-
-            fetch(resetLinkForm.getAttribute('action'), {
-                method: 'POST',
-                body: new FormData(resetLinkForm),
-                headers: { 'X-Requested-With': 'XMLHttpRequest' },
-                redirect: 'manual',
-            })
-                .then(function (response) {
-                    return response.json().catch(function () {
-                        return null;
-                    }).then(function (data) {
-                        // POST memutar token CSRF; samakan token form lain.
-                        if (data && data.csrf) {
-                            applyCsrfToken(data.csrf);
-                        }
-
-                        if (!response.ok || !data || !data.url) {
-                            throw new Error(
-                                (data && data.message) || 'Gagal membuat link reset.'
-                            );
-                        }
-
-                        return data;
-                    });
-                })
-                .then(function (data) {
-                    document.getElementById('fUserResetConfirm').hidden = true;
-                    document.getElementById('fUserResetResult').hidden = false;
-                    document.getElementById('fUserResetUrl').value = data.url;
-                    document.getElementById('fUserResetExpires').textContent =
-                        'Berlaku sampai ' + data.expires_at + '.';
-                    document.getElementById('fUserResetFeedback').hidden = true;
-
-                    if (submitBtn) {
-                        submitBtn.hidden = true;
-                    }
-                })
-                .catch(function (error) {
-                    if (errorBox) {
-                        errorBox.textContent = error.message;
-                        errorBox.hidden = false;
-                    }
-
-                    if (submitBtn) {
-                        submitBtn.disabled = false;
-                    }
-                });
-        });
-    }
-
-    var resetCopyBtn = document.getElementById('fUserResetCopy');
-
-    if (resetCopyBtn) {
-        resetCopyBtn.addEventListener('click', function () {
-            var input = document.getElementById('fUserResetUrl');
-
-            copyToClipboard(
-                input ? input.value : '',
-                document.getElementById('fUserResetFeedback'),
-                resetCopyBtn
-            );
-        });
-    }
+    <?php if ($autoLink !== null): ?>
+    openRegLinkModal(window.linkByCode['<?= esc($autoLink, 'js') ?>']);
+    <?php endif; ?>
 </script>
 <?= $this->endSection() ?>

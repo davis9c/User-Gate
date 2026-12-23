@@ -12,12 +12,6 @@ $routes->post('setup/install', 'Setup::install');
 $routes->get('login', 'Login::index');
 $routes->post('login/authenticate', 'Login::authenticate');
 $routes->get('logout', 'Login::logout');
-// Link pendaftaran user (dibagikan admin)
-$routes->get('register/(:segment)', 'Registration::show/$1');
-$routes->post('register/(:segment)', 'Registration::submit/$1');
-// Link reset password (dibagikan admin)
-$routes->get('reset-password/(:segment)', 'PasswordReset::show/$1');
-$routes->post('reset-password/(:segment)', 'PasswordReset::submit/$1');
 // ============================================================
 // Dashboard
 // ============================================================
@@ -26,6 +20,24 @@ $routes->get(
     'Dashboard::index',
     ['filter' => 'auth']
 );
+// ============================================================
+// Register Link - User Registration via Unique Link
+// ============================================================
+$routes->group('register-link', static function ($routes) {
+    $routes->get('accept/(:segment)', 'RegisterLink::accept/$1');
+    $routes->get('accept', 'RegisterLink::accept');
+    $routes->post('process/(:segment)', 'RegisterLink::process/$1');
+    $routes->post('process', 'RegisterLink::process');
+});
+// ============================================================
+// Password Reset Link - Unique Link for Password Reset
+// ============================================================
+$routes->group('password-reset', static function ($routes) {
+    $routes->get('accept/(:segment)', 'Users::passwordResetAccept/$1');
+    $routes->get('accept', 'Users::passwordResetAccept');
+    $routes->post('process/(:segment)', 'Users::passwordResetProcess/$1');
+    $routes->post('process', 'Users::passwordResetProcess');
+});
 // ============================================================
 // Dashboard - Users
 // ============================================================
@@ -70,6 +82,20 @@ $routes->group(
         $routes->post(
             'assign-role/(:segment)',
             'Users::assignRole/$1'
+        );
+        // Registration link
+        $routes->post(
+            'reg-link',
+            'Users::createRegistrationLink'
+        );
+        $routes->post(
+            'reg-link/revoke',
+            'Users::revokeRegistrationLink'
+        );
+        // Password reset link
+        $routes->post(
+            'reset-link',
+            'Users::createPasswordResetLink'
         );
     }
 );
@@ -211,6 +237,12 @@ $routes->group(
             'users/(:segment)',
             'Api\Users::delete/$1',
             ['filter' => 'apiPermission:user.delete']
+        );
+        // Registration link - generate account link from app local
+        $routes->post(
+            'reg-link',
+            'Api\Users::registrationLink',
+            ['filter' => 'apiPermission:user.create.link']
         );
     }
 );

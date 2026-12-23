@@ -149,6 +149,7 @@ curl -X POST "https://usergate.sandalgurun.web.id/api/v1/auth/logout" \
 | `/api/v1/users` | POST | Buat user | Ya |
 | `/api/v1/users/{id}` | PUT | Ubah user | Ya |
 | `/api/v1/users/{id}` | DELETE | Hapus user | Ya |
+| `/api/v1/reg-link` | POST | Buat link registrasi akun baru | Ya |
 
 ---
 
@@ -160,6 +161,7 @@ curl -X POST "https://usergate.sandalgurun.web.id/api/v1/auth/logout" \
 | `user.create` | Membuat user baru | `POST /users` |
 | `user.update` | Mengubah data user | `PUT /users/{id}` |
 | `user.delete` | Menghapus user | `DELETE /users/{id}` |
+| `user.create.link` | Membuat link registrasi akun | `POST /reg-link` |
 
 API key harus memiliki permission yang sesuai. Jika tidak → response `403`.
 
@@ -188,6 +190,61 @@ API key harus memiliki permission yang sesuai. Jika tidak → response `403`.
 - **Simpan credential** di environment variable atau secret manager.
 - **Jangan kirim** credential melalui URL atau query string.
 - **Logout** saat sesi tidak digunakan.
+
+
+---
+
+## Pembuatan Link Akun dari App Local
+
+Selain lewat dashboard UserGate, **app local juga bisa membuat link registrasi akun** menggunakan API key. App local hanya memanggil endpoint pembuatan link; user (bukan app local) yang melengkapi data akun dan menyetel password lewat link publik.
+
+### Endpoint
+
+```
+POST /api/v1/reg-link
+```
+
+**Butuh login API key:** Ya — header `X-API-Key`. **Permission:** `user.create.link`. API key harus memiliki permission ini; jika tidak → response `403`.
+
+### Request
+
+```bash
+curl -X POST "https://usergate.sandalgurun.web.id/api/v1/reg-link" \
+  -H "X-API-Key: ug_xxxxxxxxxxxxxxxx"
+```
+
+Tidak ada body request. Tidak ada CSRF karena ini API key, bukan sesi browser.
+
+### Response `201`
+
+```json
+{
+  "status": true,
+  "message": "Registration link created successfully.",
+  "data": {
+    "code": "a1b2c3d4e5f6a7b8",
+    "url": "https://usergate.sandalgurun.web.id/register-link/accept?code=a1b2c3d4e5f6a7b8",
+    "link_type": "REGISTRATION",
+    "status": "ACTIVE",
+    "expires_at": "2026-12-11 13:29:24",
+    "user_id": "uuid-user-pending"
+  }
+}
+```
+
+### Aturan link
+
+- **App local menghasilkan link; user menyelesaikan pendaftaran.** Saat link dibuat, UserGate langsung membuat user `INACTIVE` sementara (`username` placeholder `pending_<8hex>`, `email` placeholder). User membuka `url`, mengisi username/email/nama lengkap/password, lalu status menjadi `ACTIVE`. Password hanya disetel oleh user lewat link, **bukan** oleh app local.
+- **Kadaluarsa:** link tidak dipakai berlaku **7 hari** (`expires_at`). Link kadaluarsa ditolak.
+- **Sekali pakai:** setelah dipakai, link `USED` dan tidak bisa dipakai ulang. `EXPIRED` dan `USED` sama-sama ditolak.
+- **Revoke:** pembatalan link registrasi hanya tersedia di dashboard UserGate (`POST /dashboard/users/reg-link/revoke`, sesi Super Admin), bukan API key. Mencabut link registrasi menghapus user pending beserta kredensialnya.
+- **Tidak bisa bersamaan:** satu user hanya boleh punya **satu link `ACTIVE`**. Selama link registrasi `ACTIVE`, user pending tidak bisa dibuat link reset sandi; setelah user `ACTIVE`, link baru hanya bisa dibuat setelah link sebelumnya `USED`/`EXPIRED`.
+- **Penyelesaian publik (tanpa API key):** `GET /register-link/accept?code=...`, lalu `POST /register-link/process` (CSRF form `csrf_test_name` + `password`, `password_confirmation`, dll.). App local cukup meneruskan `url` ke user.
+- **Aktivasi lokal:** sesuai rekomendasi di bawah, user yang `ACTIVE` di UserGate **tetap perlu aktivasi role/aktivasi lokal** oleh superadmin local sebelum bisa melakukan action yang memerlukan role di aplikasi local.
+
+### Link reset sandi dari app local
+
+Link reset sandi memakai mekanisme link yang sama (`user_registration_links.link_type = PASSWORD_RESET`, berlaku 7 hari, sekali pakai, target user yang sudah ada, `ACTIVE` diperlukan, tidak bisa bersamaan dengan link registrasi). **Saat ini pembuatan link reset sandi hanya tersedia di dashboard UserGate** (`POST /dashboard/users/reset-link`, permission `user.update`, sesi Super Admin); app local bisa menerima link yang dibagikan, sedangkan penyelesaian publiknya `GET /password-reset/accept?code=...` + `POST /password-reset/process` tanpa API key. Tidak ada API key endpoint pembuatan link reset sandi; jika app local perlu membuatnya secara otomatis, hubungi tim UserGate.
 
 ---
 
