@@ -2,11 +2,11 @@
 
 <?= $this->section('content') ?>
 
-<div class="mb-4">
+<div class="mb-7">
 
     <h1 class="h3 mb-1">Change Password</h1>
 
-    <p class="text-muted mb-0">
+    <p class="fg-3 mb-0">
         Ubah password akun Anda.
     </p>
 
@@ -14,7 +14,7 @@
 
 <?php if (session()->getFlashdata('error')): ?>
 
-    <div class="alert alert-danger">
+    <div class="alert theme-danger">
         <?= esc(session()->getFlashdata('error')) ?>
     </div>
 
@@ -22,7 +22,7 @@
 
 <?php if (session()->getFlashdata('errors')): ?>
 
-    <div class="alert alert-danger">
+    <div class="alert theme-danger">
 
         <ul class="mb-0">
 
@@ -40,7 +40,7 @@
 
 <div class="row">
 
-    <div class="col-lg-8">
+    <div class="lg:col-8">
 
         <div class="card shadow-sm">
 
@@ -57,7 +57,7 @@
 
                     <?= csrf_field() ?>
 
-                    <div class="mb-3">
+                    <div class="mb-5">
 
                         <label
                             for="current_password"
@@ -76,7 +76,7 @@
 
                     </div>
 
-                    <div class="mb-3">
+                    <div class="mb-5">
 
                         <label
                             for="password"
@@ -100,7 +100,7 @@
 
                     </div>
 
-                    <div class="mb-4">
+                    <div class="mb-7">
 
                         <label
                             for="password_confirmation"
@@ -120,18 +120,18 @@
 
                     </div>
 
-                    <div class="d-flex gap-2">
+                    <div class="d-flex gap-5">
 
                         <button
                             type="submit"
-                            class="btn btn-primary"
+                            class="btn btn-solid theme-primary"
                         >
                             Change Password
                         </button>
 
                         <a
                             href="<?= site_url('profile') ?>"
-                            class="btn btn-outline-secondary"
+                            class="btn btn-outline theme-secondary"
                         >
                             Cancel
                         </a>

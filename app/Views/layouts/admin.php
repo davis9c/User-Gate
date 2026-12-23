@@ -10,12 +10,26 @@
     <?= view('partials/theme/head') ?>
 
     <link
-        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css"
+        href="https://cdn.jsdelivr.net/npm/bootstrap@6.0.0-alpha.2/dist/css/bootstrap.min.css"
         rel="stylesheet">
 
     <link
         href="https://cdn.jsdelivr.net/npm/datatables.net-bs5@3.1.2/css/dataTables.bootstrap5.min.css"
         rel="stylesheet">
+
+    <style>
+        /* DataTables BS5 masih memakai token/class Bootstrap 5. */
+        .dt-container, .dt-button-collection, div.dt-button-info {
+            --bs-body-bg: var(--bs-bg-body);
+            --bs-body-color: var(--bs-fg-body);
+            --bs-border-radius: var(--bs-radius-5);
+            --bs-box-shadow: var(--bs-box-shadow-lg);
+            --bs-dropdown-link-color: var(--bs-fg-body);
+            --bs-dropdown-link-hover-color: var(--bs-fg-body);
+            --bs-dropdown-link-hover-bg: var(--bs-bg-2);
+            --bs-table-bg: var(--bs-bg-body);
+        }
+    </style>
 </head>
 
 <!-- bg-body, bukan bg-light: bg-light adalah abu-abu terang literal yang
@@ -28,7 +42,7 @@
  * Menandai menu navbar yang sedang aktif.
  *
  * Fungsi ini mengembalikan string atribut siap pakai untuk <a>, sekaligus
- * aria-current="page" — atribut itu diminta Bootstrap 5.3 supaya item menu
+ * aria-current="page" — atribut itu diminta Bootstrap supaya item menu
  * yang sedang dibuka terbaca oleh screen reader.
  *
  * $exact = true  -> hanya cocok kalau path-nya sama persis (dipakai untuk
@@ -47,19 +61,12 @@ $navAttrs = static function (string $path, bool $exact = false) use ($currentPat
         : ' class="nav-link"';
 };
 
+$canManageUsers = (new \App\Libraries\RolePermission())->has('user.read');
+$canManageApps  = $canManageUsers; // Applications guarded by same SUPER_ADMIN check.
+
 ?>
 
-    <!--
-        Navbar tetap gelap di kedua mode warna (pola GitHub), jadi color
-        mode-nya dikunci lewat data-bs-theme="dark" pada <nav> sendiri —
-        .navbar-dark sudah deprecated di Bootstrap v5.3.
-
-        Ini juga yang membuat dropdown user ikut gelap otomatis: .dropdown-menu
-        mengambil warna dari --bs-body-bg / --bs-body-color, bukan dari
-        --bs-navbar-*. Kelas .navbar-dark hanya menimpa variabel navbar,
-        sehingga dropdown-nya akan tetap terang di mode gelap.
-    -->
-    <nav class="navbar navbar-expand-lg bg-dark border-bottom" data-bs-theme="dark">
+    <nav class="navbar lg:navbar-expand bg-body border-bottom" data-bs-theme="dark">
         <div class="container">
 
             <a href="<?= site_url('dashboard') ?>" class="navbar-brand">
@@ -67,86 +74,92 @@ $navAttrs = static function (string $path, bool $exact = false) use ($currentPat
             </a>
 
             <button
-                class="navbar-toggler"
+                class="btn-icon navbar-toggler"
                 type="button"
-                data-bs-toggle="collapse"
+                data-bs-toggle="drawer"
                 data-bs-target="#navbarMain"
                 aria-controls="navbarMain"
-                aria-expanded="false"
                 aria-label="Toggle navigation">
-                <span class="navbar-toggler-icon"></span>
+                <span class="navbar-toggler-icon" aria-hidden="true"></span>
             </button>
 
-            <div class="collapse navbar-collapse" id="navbarMain">
+            <dialog class="drawer drawer-end" id="navbarMain" aria-labelledby="navbarMainLabel">
+                <div class="drawer-header">
+                    <h5 class="drawer-title" id="navbarMainLabel">Menu</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="drawer" aria-label="Close"></button>
+                </div>
 
-                <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                <div class="drawer-body">
 
-                    <li class="nav-item">
-                        <a<?= $navAttrs('dashboard', true) ?>
-                            href="<?= site_url('dashboard') ?>">
-                            Dashboard
-                        </a>
-                    </li>
+                    <ul class="navbar-nav me-auto mb-3 lg:mb-0">
 
-                    <li class="nav-item">
-                        <a<?= $navAttrs('dashboard/users') ?>
-                            href="<?= site_url('dashboard/users') ?>">
-                            Users
-                        </a>
-                    </li>
+                        <li class="nav-item">
+                            <a<?= $navAttrs('dashboard', true) ?>
+                                href="<?= site_url('dashboard') ?>">
+                                Dashboard
+                            </a>
+                        </li>
 
-                    <li class="nav-item">
-                        <a<?= $navAttrs('dashboard/applications') ?>
-                            href="<?= site_url('dashboard/applications') ?>">
-                            Applications
-                        </a>
-                    </li>
+                        <?php if ($canManageUsers): ?>
+                        <li class="nav-item">
+                            <a<?= $navAttrs('dashboard/users') ?>
+                                href="<?= site_url('dashboard/users') ?>">
+                                Users
+                            </a>
+                        </li>
+                        <?php endif; ?>
 
-                </ul>
+                        <?php if ($canManageApps): ?>
+                        <li class="nav-item">
+                            <a<?= $navAttrs('dashboard/applications') ?>
+                                href="<?= site_url('dashboard/applications') ?>">
+                                Applications
+                            </a>
+                        </li>
+                        <?php endif; ?>
 
-                <ul class="navbar-nav align-items-lg-center gap-lg-3">
+                    </ul>
 
-                    <li class="nav-item">
-                        <?= view('partials/theme/toggle', ['themeSize' => 'sm']) ?>
-                    </li>
+                    <ul class="navbar-nav lg:align-items-center lg:gap-5">
 
-                    <li class="nav-item dropdown">
-                        <a
-                            class="nav-link dropdown-toggle"
-                            href="#"
-                            role="button"
-                            data-bs-toggle="dropdown"
-                            aria-expanded="false">
-                            <?= esc(session()->get('full_name')) ?>
-                        </a>
+                        <li class="nav-item">
+                            <?= view('partials/theme/toggle', ['themeSize' => 'sm']) ?>
+                        </li>
 
-                        <ul class="dropdown-menu dropdown-menu-end">
-                            <li>
+                        <li class="nav-item">
+                            <button
+                                class="nav-link"
+                                type="button"
+                                data-bs-toggle="menu"
+                                data-bs-placement="bottom-end"
+                                aria-expanded="false">
+                                <?= esc(session()->get('full_name')) ?>
+                            </button>
+
+                            <div class="menu">
                                 <a
-                                    class="dropdown-item"
+                                    class="menu-item"
                                     href="<?= site_url('profile') ?>">
                                     My Profile
                                 </a>
-                            </li>
 
-                            <li>
                                 <a
-                                    class="dropdown-item"
+                                    class="menu-item"
                                     href="<?= site_url('logout') ?>">
                                     Logout
                                 </a>
-                            </li>
-                        </ul>
-                    </li>
+                            </div>
+                        </li>
 
-                </ul>
+                    </ul>
 
-            </div>
+                </div>
+            </dialog>
 
         </div>
     </nav>
 
-    <main class="container py-4">
+    <main class="container py-7">
 
         <?= $this->renderSection('content') ?>
 
@@ -155,7 +168,8 @@ $navAttrs = static function (string $path, bool $exact = false) use ($currentPat
     <?= $this->renderSection('modals') ?>
 
     <script
-        src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js">
+        type="module"
+        src="https://cdn.jsdelivr.net/npm/bootstrap@6.0.0-alpha.2/dist/js/bootstrap.bundle.min.js">
     </script>
 
     <!-- Wajib: DataTables 3 core sudah bebas jQuery, TAPI extensions
@@ -201,6 +215,22 @@ $navAttrs = static function (string $path, bool $exact = false) use ($currentPat
     </script>
 
     <script>
+        if (window.DataTable) {
+            DataTable.ext.classes.search.input = 'form-control form-control-sm';
+            DataTable.ext.classes.length.select = 'form-control form-control-sm';
+            DataTable.ext.classes.layout.row = 'row mt-3 justify-content-between';
+            DataTable.ext.classes.layout.cell = 'md:d-flex justify-content-between align-items-center';
+            DataTable.ext.classes.layout.start = 'dt-layout-start md:col-auto me-auto';
+            DataTable.ext.classes.layout.end = 'dt-layout-end md:col-auto ms-auto';
+            DataTable.ext.classes.layout.full = 'dt-layout-full md:col';
+        }
+
+        if (window.DataTable && DataTable.Buttons) {
+            var dtButtonsDom = DataTable.Buttons.defaults.dom;
+            dtButtonsDom.button.className = 'btn btn-outline theme-secondary btn-sm';
+            dtButtonsDom.collection.button.liner.className = 'menu-item';
+        }
+
         window.initDataTable = function (selector, options) {
             options = options || {};
 
@@ -625,7 +655,7 @@ $navAttrs = static function (string $path, bool $exact = false) use ($currentPat
                     button.textContent = form.dataset.submitLabel;
                 }
 
-                button.className = 'btn btn-'
+                button.className = 'btn btn-solid theme-'
                     + (form.dataset.submitVariant || 'primary');
 
                 button.disabled = form.dataset.submitDisabled === '1';
@@ -651,8 +681,8 @@ $navAttrs = static function (string $path, bool $exact = false) use ($currentPat
 
             var slot = modal.querySelector('[data-form-slot]');
 
-            slot.innerHTML = '<div class="modal-body text-center text-muted py-5">' +
-                '<div class="spinner-border spinner-border-sm me-2" role="status"></div>Memuat...</div>';
+            slot.innerHTML = '<div class="dialog-body text-center fg-3 py-12">' +
+                '<div class="spinner-border spinner-sm me-3" role="status"></div>Memuat...</div>';
 
             fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
                 .then(function (response) {
@@ -666,7 +696,7 @@ $navAttrs = static function (string $path, bool $exact = false) use ($currentPat
                     var form = parsed.querySelector('form');
 
                     if (!form) {
-                        slot.innerHTML = '<div class="modal-body text-danger">Form tidak ditemukan.</div>';
+                        slot.innerHTML = '<div class="dialog-body fg-danger">Form tidak ditemukan.</div>';
                         return;
                     }
 
@@ -674,7 +704,7 @@ $navAttrs = static function (string $path, bool $exact = false) use ($currentPat
                     slot.appendChild(document.importNode(form, true));
                 })
                 .catch(function () {
-                    slot.innerHTML = '<div class="modal-body text-danger">Gagal memuat form.</div>';
+                    slot.innerHTML = '<div class="dialog-body fg-danger">Gagal memuat form.</div>';
                 });
         };
 

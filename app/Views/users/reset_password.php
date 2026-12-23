@@ -2,11 +2,11 @@
 
 <?= $this->section('content') ?>
 
-<div class="mb-4">
+<div class="mb-7">
 
     <h1 class="h3 mb-1">Reset Password</h1>
 
-    <p class="text-muted mb-0">
+    <p class="fg-3 mb-0">
         Reset password user.
     </p>
 
@@ -14,7 +14,7 @@
 
 <?php if (session()->getFlashdata('error')): ?>
 
-    <div class="alert alert-danger">
+    <div class="alert theme-danger">
         <?= esc(session()->getFlashdata('error')) ?>
     </div>
 
@@ -29,14 +29,14 @@
             'errors' => session()->getFlashdata('errors'),
         ]) ?>
 
-        <div class="card-footer bg-transparent d-flex gap-2">
-            <button type="submit" form="fUserPassword" class="btn btn-warning">
+        <div class="card-footer bg-transparent d-flex gap-5">
+            <button type="submit" form="fUserPassword" class="btn btn-solid theme-warning">
                 Reset Password
             </button>
 
             <a
                 href="<?= site_url('dashboard/users') ?>"
-                class="btn btn-outline-secondary">
+                class="btn btn-outline theme-secondary">
                 Cancel
             </a>
         </div>

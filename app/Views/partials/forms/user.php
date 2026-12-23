@@ -1,20 +1,12 @@
 <?php
 
 /**
- * Form User untuk Create / Edit.
- *
- * Dipakai oleh:
- *   - modal yang di-fetch AJAX di users/index.php (mode edit)
- *   - halaman users/edit.php (mode edit)
+ * Form Create User (modal).
  *
  * Variabel:
- *   $mode   'create' | 'edit'
- *   $user   array data user, hanya untuk mode edit
  *   $errors array pesan validasi, null kalau tidak ada
  */
 
-$mode   = $mode ?? 'create';
-$isEdit = $mode === 'edit';
 $errors = $errors ?? [];
 
 $err = static function (string $key) use ($errors): ?string {
@@ -23,18 +15,16 @@ $err = static function (string $key) use ($errors): ?string {
 ?>
 
 <form
-    id="fUser<?= $isEdit ? 'Edit' : 'Create' ?>"
+    id="fUserCreate"
     method="post"
-    action="<?= $isEdit
-    ? site_url('dashboard/users/update/' . ($user['id'] ?? ''))
-    : site_url('dashboard/users/create') ?>">
+    action="<?= site_url('dashboard/users/create') ?>">
 
     <?= csrf_field() ?>
 
-    <div class="modal-body">
+    <div class="dialog-body">
 
         <?php if ($errors): ?>
-            <div class="alert alert-danger" role="alert">
+            <div class="alert theme-danger" role="alert">
                 <ul class="mb-0">
                     <?php foreach ($errors as $message): ?>
                         <li><?= esc($message) ?></li>
@@ -43,7 +33,7 @@ $err = static function (string $key) use ($errors): ?string {
             </div>
         <?php endif; ?>
 
-        <div class="mb-3">
+        <div class="mb-5">
 
             <label for="fUser_full_name" class="form-label">
                 Nama Lengkap
@@ -54,7 +44,7 @@ $err = static function (string $key) use ($errors): ?string {
                 class="form-control <?= $err('full_name') ? 'is-invalid' : '' ?>"
                 id="fUser_full_name"
                 name="full_name"
-                value="<?= old('full_name', $isEdit ? ($user['full_name'] ?? '') : null) ?>"
+                value="<?= old('full_name') ?>"
                 required>
 
             <?php if ($err('full_name')): ?>
@@ -63,7 +53,7 @@ $err = static function (string $key) use ($errors): ?string {
 
         </div>
 
-        <div class="mb-3">
+        <div class="mb-5">
 
             <label for="fUser_username" class="form-label">
                 Username
@@ -74,7 +64,7 @@ $err = static function (string $key) use ($errors): ?string {
                 class="form-control <?= $err('username') ? 'is-invalid' : '' ?>"
                 id="fUser_username"
                 name="username"
-                value="<?= old('username', $isEdit ? ($user['username'] ?? '') : null) ?>"
+                value="<?= old('username') ?>"
                 required>
 
             <?php if ($err('username')): ?>
@@ -83,7 +73,7 @@ $err = static function (string $key) use ($errors): ?string {
 
         </div>
 
-        <div class="mb-3">
+        <div class="mb-5">
 
             <label for="fUser_email" class="form-label">
                 Email
@@ -94,7 +84,7 @@ $err = static function (string $key) use ($errors): ?string {
                 class="form-control <?= $err('email') ? 'is-invalid' : '' ?>"
                 id="fUser_email"
                 name="email"
-                value="<?= old('email', $isEdit ? ($user['email'] ?? '') : null) ?>"
+                value="<?= old('email') ?>"
                 required>
 
             <?php if ($err('email')): ?>
@@ -110,22 +100,13 @@ $err = static function (string $key) use ($errors): ?string {
             </label>
 
             <select
-                class="form-select <?= $err('status') ? 'is-invalid' : '' ?>"
+                class="form-control <?= $err('status') ? 'is-invalid' : '' ?>"
                 id="fUser_status"
                 name="status"
                 required>
 
-                <option
-                    value="ACTIVE"
-                    <?= $isEdit ? (($user['status'] ?? 'ACTIVE') === 'ACTIVE' ? 'selected' : '') : '' ?>>
-                    ACTIVE
-                </option>
-
-                <option
-                    value="INACTIVE"
-                    <?= $isEdit ? (($user['status'] ?? 'ACTIVE') === 'INACTIVE' ? 'selected' : '') : '' ?>>
-                    INACTIVE
-                </option>
+                <option value="ACTIVE" <?= old('status', 'ACTIVE') === 'ACTIVE' ? 'selected' : '' ?>>ACTIVE</option>
+                <option value="INACTIVE" <?= old('status') === 'INACTIVE' ? 'selected' : '' ?>>INACTIVE</option>
 
             </select>
 

@@ -19,6 +19,8 @@ class ApiKey extends Model
         'key_prefix',
         'status',
         'last_used_at',
+        'usage_limit',
+        'rate_limit_per_minute',
     ];
 
     protected $useTimestamps = true;

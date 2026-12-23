@@ -9,14 +9,14 @@
     <?= view('partials/theme/head') ?>
 
     <link
-        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css"
+        href="https://cdn.jsdelivr.net/npm/bootstrap@6.0.0-alpha.2/dist/css/bootstrap.min.css"
         rel="stylesheet"
     >
 </head>
 
 <body class="bg-body">
 
-<div class="position-fixed top-0 end-0 p-3">
+<div class="position-fixed top-0 end-0 p-5">
     <?= view('partials/theme/toggle') ?>
 </div>
 
@@ -24,23 +24,23 @@
 
     <div class="card shadow-sm" style="max-width: 420px; width: 100%;">
 
-        <div class="card-body p-4 p-md-5">
+        <div class="card-body p-7 md:p-12">
 
-            <div class="text-center mb-4">
+            <div class="text-center mb-7">
                 <h2 class="fw-bold">UserGateway</h2>
-                <p class="text-muted mb-0">
+                <p class="fg-3 mb-0">
                     Sign in to your account
                 </p>
             </div>
 
             <?php if (session()->getFlashdata('error')): ?>
-                <div class="alert alert-danger">
+                <div class="alert theme-danger">
                     <?= esc(session()->getFlashdata('error')) ?>
                 </div>
             <?php endif; ?>
 
             <?php if (session()->getFlashdata('success')): ?>
-                <div class="alert alert-success">
+                <div class="alert theme-success">
                     <?= esc(session()->getFlashdata('success')) ?>
                 </div>
             <?php endif; ?>
@@ -49,7 +49,7 @@
 
                 <?= csrf_field() ?>
 
-                <div class="mb-3">
+                <div class="mb-5">
                     <label for="identity" class="form-label">
                         Username atau Email
                     </label>
@@ -65,7 +65,7 @@
                     >
                 </div>
 
-                <div class="mb-4">
+                <div class="mb-7">
                     <label for="password" class="form-label">
                         Password
                     </label>
@@ -81,7 +81,7 @@
                 </div>
 
                 <div class="d-grid">
-                    <button type="submit" class="btn btn-primary">
+                    <button type="submit" class="btn btn-solid theme-primary">
                         Login
                     </button>
                 </div>

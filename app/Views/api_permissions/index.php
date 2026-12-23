@@ -2,11 +2,11 @@
 
 <?= $this->section('content') ?>
 
-<div class="mb-4">
+<div class="mb-7">
 
     <h1 class="h3 mb-1">API Permissions</h1>
 
-    <p class="text-muted mb-0">
+    <p class="fg-3 mb-0">
         API Key: <code><?= esc($apiKey['key_prefix']) ?>...</code>
     </p>
 
@@ -14,7 +14,7 @@
 
 <?php if (session()->getFlashdata('success')): ?>
 
-    <div class="alert alert-success">
+    <div class="alert theme-success">
         <?= esc(session()->getFlashdata('success')) ?>
     </div>
 
@@ -22,7 +22,7 @@
 
 <?php if (session()->getFlashdata('error')): ?>
 
-    <div class="alert alert-danger">
+    <div class="alert theme-danger">
         <?= esc(session()->getFlashdata('error')) ?>
     </div>
 
@@ -38,14 +38,14 @@
             'assignedIds' => $assignedIds,
         ]) ?>
 
-        <div class="card-footer bg-transparent d-flex gap-2">
-            <button type="submit" form="fApiPermissions" class="btn btn-primary">
+        <div class="card-footer bg-transparent d-flex gap-5">
+            <button type="submit" form="fApiPermissions" class="btn btn-solid theme-primary">
                 Save Permissions
             </button>
 
             <a
                 href="<?= site_url('dashboard/applications/' . $application['id'] . '/api-keys') ?>"
-                class="btn btn-outline-secondary">
+                class="btn btn-outline theme-secondary">
                 Cancel
             </a>
         </div>

@@ -2,20 +2,20 @@
 
 <?= $this->section('content') ?>
 
-<div class="d-flex justify-content-between align-items-center mb-4">
+<div class="d-flex justify-content-between align-items-center mb-7">
 
     <div>
         <h1 class="h3 mb-1">API Keys</h1>
 
-        <p class="text-muted mb-0">
+        <p class="fg-3 mb-0">
             <?= esc($application['name']) ?>
         </p>
     </div>
 
     <button
         type="button"
-        class="btn btn-primary"
-        data-bs-toggle="modal"
+        class="btn btn-solid theme-primary"
+        data-bs-toggle="dialog"
         data-bs-target="#modalApiKeyCreate">
         Create API Key
     </button>
@@ -24,7 +24,7 @@
 
 <?php if (session()->getFlashdata('success')): ?>
 
-    <div class="alert alert-success">
+    <div class="alert theme-success">
         <?= esc(session()->getFlashdata('success')) ?>
     </div>
 
@@ -32,7 +32,7 @@
 
 <?php if (session()->getFlashdata('error')): ?>
 
-    <div class="alert alert-danger">
+    <div class="alert theme-danger">
         <?= esc(session()->getFlashdata('error')) ?>
     </div>
 
@@ -51,6 +51,8 @@
                     <th>Name</th>
                     <th>Key</th>
                     <th>Status</th>
+                    <th>Usage</th>
+                    <th>Limit/Menit</th>
                     <th>Last Used</th>
                     <th>Action</th>
                 </tr>
@@ -68,33 +70,27 @@
 <?= $this->endSection() ?>
 
 <?= $this->section('modals') ?>
-<div class="modal fade" id="modalApiKeyCreate" tabindex="-1" aria-hidden="true">
+<dialog class="dialog" id="modalApiKeyCreate" aria-labelledby="modalApiKeyCreateLabel">
 
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
 
-            <div class="modal-header">
-                <h5 class="modal-title">Create API Key</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            <div class="dialog-header">
+                <h5 class="dialog-title" id="modalApiKeyCreateLabel">Create API Key</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="dialog" aria-label="Close"></button>
             </div>
 
-            <div class="modal-body" style="max-height: 75vh; overflow-y: auto;">
+            <div style="max-height: 75vh; overflow-y: auto;" data-form-slot>
                 <?= view('partials/forms/api_key', ['application' => $application, 'errors' => null]) ?>
             </div>
 
-            <div class="modal-footer">
-                <button type="submit" form="fApiKeyCreate" class="btn btn-primary" data-modal-submit>
+            <div class="dialog-footer">
+                <button type="submit" form="fApiKeyCreate" class="btn btn-solid theme-primary" data-modal-submit>
                     Generate API Key
                 </button>
-                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+                <button type="button" class="btn btn-outline theme-secondary" data-bs-dismiss="dialog">
                     Batal
                 </button>
             </div>
-
-        </div>
-    </div>
-
-</div>
+</dialog>
 
 <?php
 /**
@@ -103,50 +99,68 @@
  * status sekarang, dan status tujuan.
  */
 ?>
-<div class="modal fade" id="modalToggleKey" tabindex="-1" aria-hidden="true">
+<dialog class="dialog dialog-sm" id="modalToggleKey" aria-labelledby="modalToggleKeyLabel">
 
-    <div class="modal-dialog modal-dialog-centered modal-sm">
-        <div class="modal-content">
+
+            <div class="dialog-header">
+                <h5 class="dialog-title" id="modalToggleKeyLabel">Ubah Status API Key</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="dialog" aria-label="Close"></button>
+            </div>
 
             <form method="post" id="fToggleKey">
-
                 <?= csrf_field() ?>
-
-                <div class="modal-header">
-                    <h5 class="modal-title">Ubah Status API Key</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-
-                <div class="modal-body" style="max-height: 75vh; overflow-y: auto;">
-                    <p class="mb-2">
+                <div class="dialog-body">
+                    <p class="mb-5">
                         Ubah status
                         <strong data-toggle-name></strong>
                         dari
-                        <span class="badge text-bg-secondary" data-toggle-current></span>
+                        <span class="badge theme-secondary" data-toggle-current></span>
                         menjadi
-                        <span class="badge text-bg-success" data-toggle-next></span>?
+                        <span class="badge theme-success" data-toggle-next></span>?
                     </p>
 
-                    <p class="text-muted small mb-0" data-toggle-warning hidden>
+                    <p class="fg-3 small mb-0" data-toggle-warning hidden>
                         API Key ini akan langsung tidak bisa dipakai.
                     </p>
                 </div>
-
-                <div class="modal-footer">
-                    <button type="submit" class="btn btn-warning">
-                        Ya, Ubah Status
-                    </button>
-                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
-                        Batal
-                    </button>
-                </div>
-
             </form>
 
-        </div>
-    </div>
+            <div class="dialog-footer">
+                <button type="submit" form="fToggleKey" class="btn btn-solid theme-warning">
+                    Ya, Ubah Status
+                </button>
+                <button type="button" class="btn btn-outline theme-secondary" data-bs-dismiss="dialog">
+                    Batal
+                </button>
+            </div>
+</dialog>
 
-</div>
+<dialog class="dialog" id="modalKeyLimits" aria-labelledby="modalKeyLimitsLabel">
+            <div class="dialog-header">
+                <h5 class="dialog-title" id="modalKeyLimitsLabel">Atur Limit API Key</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="dialog" aria-label="Close"></button>
+            </div>
+
+            <form method="post" id="fKeyLimits">
+                <?= csrf_field() ?>
+                <div class="dialog-body">
+                    <p class="small fg-3 mb-5">Kosongkan field untuk tanpa batas (selamanya).</p>
+                    <div class="mb-5">
+                        <label for="limitUsage" class="form-label">Total Limit</label>
+                        <input type="number" min="1" step="1" class="form-control" id="limitUsage" name="usage_limit" placeholder="Kosong = tanpa batas">
+                    </div>
+                    <div class="mb-1">
+                        <label for="limitRate" class="form-label">Limit per Menit</label>
+                        <input type="number" min="1" step="1" class="form-control" id="limitRate" name="rate_limit_per_minute" placeholder="Kosong = tanpa batas">
+                    </div>
+                </div>
+            </form>
+
+            <div class="dialog-footer">
+                <button type="submit" form="fKeyLimits" class="btn btn-solid theme-primary">Simpan Limit</button>
+                <button type="button" class="btn btn-outline theme-secondary" data-bs-dismiss="dialog">Batal</button>
+            </div>
+</dialog>
 
 <?php
 
@@ -157,34 +171,27 @@
  * tetap milik form yang disuntik, bukan form statis.
  */
 ?>
-<div class="modal fade" id="modalPermissions" tabindex="-1" aria-hidden="true">
+<dialog class="dialog dialog-lg" id="modalPermissions" aria-labelledby="modalPermissionsLabel">
 
-    <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
-        <div class="modal-content">
 
-            <div class="modal-header">
-                <h5 class="modal-title">API Permissions</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            <div class="dialog-header">
+                <h5 class="dialog-title" id="modalPermissionsLabel">API Permissions</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="dialog" aria-label="Close"></button>
             </div>
 
-            <div class="modal-body" style="max-height: 75vh; overflow-y: auto;">
+            <div style="max-height: 75vh; overflow-y: auto;" data-form-slot>
                 <!-- Isi akan di-inject oleh JavaScript -->
-                <div data-form-slot></div>
             </div>
 
-            <div class="modal-footer">
-                <button type="submit" form="fApiPermissions" class="btn btn-primary" data-modal-submit>
+            <div class="dialog-footer">
+                <button type="submit" form="fApiPermissions" class="btn btn-solid theme-primary" data-modal-submit>
                     Save Permissions
                 </button>
-                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+                <button type="button" class="btn btn-outline theme-secondary" data-bs-dismiss="dialog">
                     Batal
                 </button>
             </div>
-
-        </div>
-    </div>
-
-</div>
+</dialog>
 
 <?php
 
@@ -197,19 +204,17 @@
  * supaya tidak tertinggal di DOM halaman.
  */
 ?>
-<div class="modal fade" id="modalApiKeyResult" tabindex="-1" aria-hidden="true">
+<dialog class="dialog" id="modalApiKeyResult" aria-labelledby="modalApiKeyResultLabel">
 
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
 
-            <div class="modal-header">
-                <h5 class="modal-title">API Key Created</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            <div class="dialog-header">
+                <h5 class="dialog-title" id="modalApiKeyResultLabel">API Key Created</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="dialog" aria-label="Close"></button>
             </div>
 
-            <div class="modal-body" style="max-height: 75vh; overflow-y: auto;">
+            <div class="dialog-body" style="max-height: 75vh; overflow-y: auto;">
 
-                <div class="alert alert-warning mb-3">
+                <div class="alert theme-warning mb-5">
                     <strong>Important!</strong>
                     API Key ini hanya ditampilkan sekali. Simpan dengan aman —
                     setelah modal ini ditutup, API Key asli tidak dapat
@@ -231,32 +236,30 @@
 
                     <button
                         type="button"
-                        class="btn btn-outline-secondary"
+                        class="btn-outline theme-secondary input-group-btn"
                         id="resultApiKeyCopy">
                         Copy to Clipboard
                     </button>
                 </div>
 
-                <div id="resultApiKeyMessage" class="text-success small mt-2" hidden>
+                <div id="resultApiKeyMessage" class="fg-success small mt-5" hidden>
                     API Key berhasil disalin.
                 </div>
 
             </div>
 
-            <div class="modal-footer">
-                <button type="button" class="btn btn-primary" data-bs-dismiss="modal">
+            <div class="dialog-footer">
+                <button type="button" class="btn btn-solid theme-primary" data-bs-dismiss="dialog">
                     Selesai
                 </button>
             </div>
-
-        </div>
-    </div>
-
-</div>
+</dialog>
 <?= $this->endSection() ?>
 
 <?= $this->section('scripts') ?>
-<script>
+<script type="module">
+    import { Dialog } from 'https://cdn.jsdelivr.net/npm/bootstrap@6.0.0-alpha.2/dist/js/bootstrap.bundle.min.js';
+
     var keysBase = '<?= site_url('dashboard/applications') ?>';
     var toggleBase = '<?= site_url('dashboard/api-keys/toggle') ?>';
     var permsBase = '<?= site_url('dashboard/api-keys') ?>';
@@ -280,8 +283,21 @@
                 data: 'status',
                 render: function (value) {
                     return value === 'ACTIVE'
-                        ? '<span class="badge text-bg-success">ACTIVE</span>'
-                        : '<span class="badge text-bg-secondary">' + dtEscape(value) + '</span>';
+                        ? '<span class="badge theme-success">ACTIVE</span>'
+                        : '<span class="badge theme-secondary">' + dtEscape(value) + '</span>';
+                }
+            },
+            {
+                data: 'usage_count',
+                render: function (value, type, row) {
+                    var limit = row.usage_limit === null ? '∞' : String(row.usage_limit);
+                    return dtEscape(String(value)) + ' / ' + dtEscape(limit);
+                }
+            },
+            {
+                data: 'rate_limit_per_minute',
+                render: function (value) {
+                    return value === null ? '∞' : dtEscape(String(value));
                 }
             },
             {
@@ -296,15 +312,24 @@
                 searchable: false,
                 exportable: false,
                 render: function (value, type, row) {
-                    return '<div class="d-flex gap-1">' +
-                        '<button type="button" class="btn btn-sm btn-outline-warning js-key-toggle"' +
-                        ' data-bs-toggle="modal" data-bs-target="#modalToggleKey"' +
+                    var usageLimit = row.usage_limit === null ? '' : String(row.usage_limit);
+                    var rateLimit = row.rate_limit_per_minute === null ? '' : String(row.rate_limit_per_minute);
+                    return '<div class="d-flex gap-1 flex-wrap">' +
+                        '<button type="button" class="btn btn-sm btn-outline theme-warning js-key-toggle"' +
+                        ' data-bs-toggle="dialog" data-bs-target="#modalToggleKey"' +
                         ' data-id="' + dtEscape(value) + '"' +
                         ' data-name="' + dtEscape(row.name) + '"' +
                         ' data-status="' + dtEscape(row.status) + '"' +
                         ' data-action="' + toggleBase + '/' + encodeURIComponent(value) + '">Toggle Status</button>' +
-                        '<button type="button" class="btn btn-sm btn-outline-primary js-key-permissions"' +
-                        ' data-bs-toggle="modal" data-bs-target="#modalPermissions"' +
+                        '<button type="button" class="btn btn-sm btn-outline theme-secondary js-key-limits"' +
+                        ' data-bs-toggle="dialog" data-bs-target="#modalKeyLimits"' +
+                        ' data-id="' + dtEscape(value) + '"' +
+                        ' data-name="' + dtEscape(row.name) + '"' +
+                        ' data-usage-limit="' + dtEscape(usageLimit) + '"' +
+                        ' data-rate-limit="' + dtEscape(rateLimit) + '"' +
+                        ' data-action="' + permsBase + '/' + encodeURIComponent(value) + '/limits">Limits</button>' +
+                        '<button type="button" class="btn btn-sm btn-outline theme-primary js-key-permissions"' +
+                        ' data-bs-toggle="dialog" data-bs-target="#modalPermissions"' +
                         ' data-id="' + dtEscape(value) + '"' +
                         ' data-name="' + dtEscape(row.name) + '">Permissions</button>' +
                         '</div>';
@@ -342,7 +367,7 @@
 
         // Nama key ikut ditampilkan supaya user bisa memastikan key mana
         // yang sedang disalin.
-        resultModalEl.querySelector('.modal-title').textContent =
+        resultModalEl.querySelector('.dialog-title').textContent =
             'API Key Created - ' + data.name;
 
         // Tutup modal create dulu: dua modal Bootstrap yang tumpang tindih
@@ -351,14 +376,13 @@
         // overflow body per modal, jadi membuka yang kedua di tengah
         // transisi menyisakan scrollbar yang tidak kembali normal.
         var createModalEl = document.getElementById('modalApiKeyCreate');
-        var createModal = bootstrap.Modal.getInstance(createModalEl);
+        var createModal = Dialog.getInstance(createModalEl);
         var openResult = function () {
-            bootstrap.Modal.getOrCreateInstance(resultModalEl).show();
+            Dialog.getOrCreateInstance(resultModalEl).show();
         };
 
         if (createModal) {
-            createModalEl.addEventListener('hidden.bs.modal', openResult, { once: true });
-            createModal.hide();
+            Promise.resolve(createModal.hide()).then(openResult);
 
             return;
         }
@@ -373,7 +397,7 @@
         copyToClipboard(resultInput.value, resultMessage, resultCopyBtn);
     });
 
-    resultModalEl.addEventListener('hidden.bs.modal', function () {
+    resultModalEl.addEventListener('hidden.bs.dialog', function () {
         // Jangan biarkan secret nyangkut di DOM setelah modal ditutup.
         resultInput.value = '';
 
@@ -387,43 +411,39 @@
     var toggleModal = document.getElementById('modalToggleKey');
     var toggleForm = document.getElementById('fToggleKey');
 
-    // Delegasi: tombol Toggle dirender ulang setiap draw.
+    // Delegasi: tombol aksi dirender ulang setiap draw.
     document.addEventListener('click', function (event) {
         var permsBtn = event.target.closest('.js-key-permissions');
-
         if (permsBtn) {
-            var permsTitle = document.querySelector('#modalPermissions .modal-title');
+            var permsTitle = document.querySelector('#modalPermissions .dialog-title');
+            if (permsTitle) permsTitle.textContent = 'API Permissions - ' + permsBtn.dataset.name;
+            loadModalForm(permsBase + '/' + encodeURIComponent(permsBtn.dataset.id) + '/permissions', '#modalPermissions');
+            return;
+        }
 
-            if (permsTitle) {
-                permsTitle.textContent = 'API Permissions - ' + permsBtn.dataset.name;
-            }
-
-            loadModalForm(
-                permsBase + '/' + encodeURIComponent(permsBtn.dataset.id) + '/permissions',
-                '#modalPermissions'
-            );
+        var limitsBtn = event.target.closest('.js-key-limits');
+        if (limitsBtn) {
+            var limitsModal = document.getElementById('modalKeyLimits');
+            var limitsForm = document.getElementById('fKeyLimits');
+            limitsForm.action = limitsBtn.dataset.action;
+            limitsForm.reset();
+            document.getElementById('limitUsage').value = limitsBtn.dataset.usageLimit || '';
+            document.getElementById('limitRate').value = limitsBtn.dataset.rateLimit || '';
+            limitsModal.querySelector('.dialog-title').textContent = 'Atur Limit - ' + limitsBtn.dataset.name;
             return;
         }
 
         var button = event.target.closest('.js-key-toggle');
-
-        if (!button || !toggleModal) {
-            return;
-        }
+        if (!button || !toggleModal) return;
 
         var isActive = button.dataset.status === 'ACTIVE';
         var next = isActive ? 'INACTIVE' : 'ACTIVE';
-
         toggleForm.action = button.dataset.action;
         toggleForm.reset();
-
         toggleModal.querySelector('[data-toggle-name]').textContent = button.dataset.name;
         toggleModal.querySelector('[data-toggle-current]').textContent = button.dataset.status;
         toggleModal.querySelector('[data-toggle-next]').textContent = next;
-
-        // Peringatan hanya relevan saat menonaktifkan key yang sedang aktif.
-        var warning = toggleModal.querySelector('[data-toggle-warning]');
-        warning.hidden = !isActive;
+        toggleModal.querySelector('[data-toggle-warning]').hidden = !isActive;
     });
 </script>
 <?= $this->endSection() ?>

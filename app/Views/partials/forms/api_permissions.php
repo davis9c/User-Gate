@@ -7,7 +7,7 @@
  *   - modal yang di-fetch AJAX di api_keys/index.php
  *   - halaman api_permissions/index.php
  *
- * Tombol submit tidak ada di dalam form ini;-nya di .modal-footer (modal)
+ * Tombol submit tidak ada di dalam form ini; letaknya di .dialog-footer (dialog)
  * atau card-footer (halaman) memakai atribut form="fApiPermissions".
  *
  * Variabel:
@@ -26,22 +26,22 @@ $assignedInt = array_map('intval', $assignedIds ?? []);
 
     <?= csrf_field() ?>
 
-    <div class="modal-body">
+    <div class="dialog-body">
 
-        <p class="text-muted small mb-3">
+        <p class="fg-3 small mb-5">
             API Key:
             <code><?= esc($apiKey['key_prefix']) ?>...</code>
         </p>
 
         <?php if (empty($permissions)): ?>
 
-            <div class="alert alert-warning mb-0">
+            <div class="alert theme-warning mb-0">
                 Belum ada permission yang tersedia.
             </div>
 
         <?php else: ?>
 
-            <p class="small text-muted mb-2">
+            <p class="small fg-3 mb-5">
                 Centang permission yang boleh dipakai oleh API Key ini.
             </p>
 
@@ -49,25 +49,23 @@ $assignedInt = array_map('intval', $assignedIds ?? []);
 
                 <?php $permissionId = (int) $permission['id']; ?>
 
-                <div class="form-check">
+                <div class="form-field mb-5">
 
                     <input
-                        class="form-check-input"
+                        class="check"
                         type="checkbox"
                         name="permissions[]"
                         value="<?= esc($permissionId) ?>"
                         id="permission_<?= esc($permissionId) ?>"
                         <?= in_array($permissionId, $assignedInt, true) ? 'checked' : '' ?>>
 
-                    <label
-                        class="form-check-label"
-                        for="permission_<?= esc($permissionId) ?>">
+                    <label for="permission_<?= esc($permissionId) ?>">
 
                         <code><?= esc($permission['code']) ?></code>
 
                         <?php if (! empty($permission['description'])): ?>
 
-                            <span class="text-muted">
+                            <span class="fg-3">
                                 — <?= esc($permission['description']) ?>
                             </span>
 

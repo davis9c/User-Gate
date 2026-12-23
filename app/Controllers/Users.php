@@ -201,27 +201,9 @@ class Users extends BaseController
     }
 
     /**
-     * Kegagalan saat update user.
+     * Toggle status ACTIVE/INACTIVE. Edit profil dilakukan user sendiri di /profile.
      */
-    private function userUpdateFailed($user, string $message)
-    {
-        if ($this->request->isAJAX()) {
-            return $this->response
-                ->setStatusCode(422)
-                ->setBody(view('partials/forms/user', [
-                    'mode'   => 'edit',
-                    'user'   => $user,
-                    'errors' => [$message],
-                ]));
-        }
-
-        return redirect()
-            ->back()
-            ->withInput()
-            ->with('error', $message);
-    }
-
-    public function edit($id)
+    public function toggleStatus($id)
     {
         $permission = $this->requireRolePermission('user.update');
 
@@ -230,44 +212,7 @@ class Users extends BaseController
         }
 
         $userModel = new User();
-
-        $user = $userModel->find($id);
-
-        if (!$user) {
-            return redirect()
-                ->to('/dashboard/users')
-                ->with('error', 'User tidak ditemukan.');
-        }
-
-        $data = [
-            'title' => 'Edit User',
-            'user'  => $user,
-        ];
-
-        // Diminta dari modal: kirim form-nya saja, tanpa chrome halaman.
-        if ($this->request->isAJAX()) {
-            return $this->response->setBody(
-                view('partials/forms/user', [
-                    'mode'   => 'edit',
-                    'user'   => $user,
-                    'errors' => session()->getFlashdata('errors'),
-                ])
-            );
-        }
-
-        return view('users/edit', $data);
-    }
-
-    public function update($id)
-    {
-        $permission = $this->requireRolePermission('user.update');
-
-        if ($permission !== null) {
-            return $permission;
-        }
-        $userModel = new User();
-
-        $user = $userModel->find($id);
+        $user      = $userModel->find($id);
 
         if (!$user) {
             return redirect()
@@ -275,63 +220,19 @@ class Users extends BaseController
                 ->with('error', 'User tidak ditemukan.');
         }
 
-        $rules = [
-            'full_name' => 'required|min_length[3]|max_length[150]',
-            'username'  => 'required|min_length[3]|max_length[100]|alpha_numeric',
-            'email'     => 'required|valid_email|max_length[255]',
-            'status'    => 'required|in_list[ACTIVE,INACTIVE]',
-        ];
-
-        if (!$this->validate($rules)) {
-            $errors = $this->validator->getErrors();
-
-            if ($this->request->isAJAX()) {
-                return $this->response
-                    ->setStatusCode(422)
-                    ->setBody(view('partials/forms/user', [
-                        'mode'   => 'edit',
-                        'user'   => $user,
-                        'errors' => $errors,
-                    ]));
-            }
-
+        if ((string) $user['id'] === (string) session()->get('user_id')) {
             return redirect()
-                ->back()
-                ->withInput()
-                ->with('errors', $errors);
+                ->to('/dashboard/users')
+                ->with('error', 'Anda tidak dapat mengubah status akun sendiri.');
         }
 
-        $username = trim($this->request->getPost('username'));
-        $email    = trim($this->request->getPost('email'));
+        $newStatus = $user['status'] === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE';
 
-        $existingUsername = $userModel
-            ->where('username', $username)
-            ->where('id !=', $id)
-            ->first();
-
-        if ($existingUsername) {
-            return $this->userUpdateFailed($user, 'Username sudah digunakan.');
-        }
-
-        $existingEmail = $userModel
-            ->where('email', $email)
-            ->where('id !=', $id)
-            ->first();
-
-        if ($existingEmail) {
-            return $this->userUpdateFailed($user, 'Email sudah digunakan.');
-        }
-
-        $userModel->update($id, [
-            'username'  => $username,
-            'email'     => $email,
-            'full_name' => trim($this->request->getPost('full_name')),
-            'status'    => $this->request->getPost('status'),
-        ]);
+        $userModel->update($id, ['status' => $newStatus]);
 
         return redirect()
             ->to('/dashboard/users')
-            ->with('success', 'User berhasil diperbarui.');
+            ->with('success', 'Status ' . $user['username'] . ' diubah menjadi ' . $newStatus . '.');
     }
 
     /**

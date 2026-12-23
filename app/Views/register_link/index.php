@@ -9,14 +9,14 @@
     <?= view('partials/theme/head') ?>
 
     <link
-        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css"
+        href="https://cdn.jsdelivr.net/npm/bootstrap@6.0.0-alpha.2/dist/css/bootstrap.min.css"
         rel="stylesheet"
     >
 </head>
 
 <body class="bg-body">
 
-<div class="position-fixed top-0 end-0 p-3">
+<div class="position-fixed top-0 end-0 p-5">
     <?= view('partials/theme/toggle') ?>
 </div>
 
@@ -24,17 +24,17 @@
 
     <div class="card shadow-sm" style="max-width: 480px; width: 100%;">
 
-        <div class="card-body p-4 p-md-5">
+        <div class="card-body p-7 md:p-12">
 
-            <div class="text-center mb-4">
+            <div class="text-center mb-7">
                 <h2 class="fw-bold">UserGateway</h2>
-                <p class="text-muted mb-0">
+                <p class="fg-3 mb-0">
                     Lengkapi data untuk membuat akun
                 </p>
             </div>
 
             <?php if (! empty($errors)): ?>
-                <div class="alert alert-danger">
+                <div class="alert theme-danger">
                     <ul class="mb-0">
                         <?php foreach ($errors as $message): ?>
                             <li><?= esc($message) ?></li>
@@ -44,7 +44,7 @@
             <?php endif; ?>
 
             <?php if (! empty($error)): ?>
-                <div class="alert alert-danger">
+                <div class="alert theme-danger">
                     <?= esc($error) ?>
                 </div>
             <?php endif; ?>
@@ -54,38 +54,38 @@
 
                 <?= csrf_field() ?>
 
-                <div class="mb-3">
+                <div class="mb-5">
                     <label for="full_name" class="form-label">Nama Lengkap</label>
                     <input type="text" class="form-control" id="full_name" name="full_name"
                         value="<?= old('full_name') ?>" required>
                 </div>
 
-                <div class="mb-3">
+                <div class="mb-5">
                     <label for="username" class="form-label">Username</label>
                     <input type="text" class="form-control" id="username" name="username"
                         value="<?= old('username') ?>" required>
                 </div>
 
-                <div class="mb-3">
+                <div class="mb-5">
                     <label for="email" class="form-label">Email</label>
                     <input type="email" class="form-control" id="email" name="email"
                         value="<?= old('email') ?>" required>
                 </div>
 
-                <div class="mb-3">
+                <div class="mb-5">
                     <label for="password" class="form-label">Password</label>
                     <input type="password" class="form-control" id="password" name="password"
                         minlength="8" autocomplete="new-password" required>
                 </div>
 
-                <div class="mb-4">
+                <div class="mb-7">
                     <label for="password_confirmation" class="form-label">Konfirmasi Password</label>
                     <input type="password" class="form-control" id="password_confirmation"
                         name="password_confirmation" minlength="8" autocomplete="new-password" required>
                 </div>
 
                 <div class="d-grid">
-                    <button type="submit" class="btn btn-primary">Daftar</button>
+                    <button type="submit" class="btn btn-solid theme-primary">Daftar</button>
                 </div>
 
             </form>

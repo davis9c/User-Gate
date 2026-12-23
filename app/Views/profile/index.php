@@ -2,11 +2,11 @@
 
 <?= $this->section('content') ?>
 
-<div class="mb-4">
+<div class="mb-7">
 
     <h1 class="h3 mb-1">My Profile</h1>
 
-    <p class="text-muted mb-0">
+    <p class="fg-3 mb-0">
         Kelola informasi identitas Anda.
     </p>
 
@@ -14,7 +14,7 @@
 
 <?php if (session()->getFlashdata('success')): ?>
 
-    <div class="alert alert-success">
+    <div class="alert theme-success">
         <?= esc(session()->getFlashdata('success')) ?>
     </div>
 
@@ -22,7 +22,7 @@
 
 <?php if (session()->getFlashdata('error')): ?>
 
-    <div class="alert alert-danger">
+    <div class="alert theme-danger">
         <?= esc(session()->getFlashdata('error')) ?>
     </div>
 
@@ -30,7 +30,7 @@
 
 <?php if (session()->getFlashdata('errors')): ?>
 
-    <div class="alert alert-danger">
+    <div class="alert theme-danger">
 
         <ul class="mb-0">
 
@@ -48,7 +48,7 @@
 
 <div class="row">
 
-    <div class="col-lg-8">
+    <div class="lg:col-8">
 
         <div class="card shadow-sm">
 
@@ -64,7 +64,7 @@
 
                     <?= csrf_field() ?>
 
-                    <div class="mb-3">
+                    <div class="mb-5">
 
                         <label for="full_name" class="form-label">
                             Nama Lengkap
@@ -80,7 +80,7 @@
 
                     </div>
 
-                    <div class="mb-3">
+                    <div class="mb-5">
 
                         <label for="username" class="form-label">
                             Username
@@ -96,7 +96,7 @@
 
                     </div>
 
-                    <div class="mb-4">
+                    <div class="mb-7">
 
                         <label for="email" class="form-label">
                             Email
@@ -114,7 +114,7 @@
 
                     <button
                         type="submit"
-                        class="btn btn-primary">
+                        class="btn btn-solid theme-primary">
                         Save Changes
                     </button>
 
@@ -123,25 +123,25 @@
             </div>
 
         </div>
-        <div class="row mt-4">
+        <div class="row mt-7">
 
-            <div class="col-lg-8">
+            <div class="lg:col-8">
 
                 <div class="card shadow-sm">
 
                     <div class="card-body">
 
-                        <h5 class="card-title">
+                        <h5 class="h5 card-title">
                             Security
                         </h5>
 
-                        <p class="text-muted">
+                        <p class="fg-3">
                             Ubah password akun Anda.
                         </p>
 
                         <a
                             href="<?= site_url('profile/password') ?>"
-                            class="btn btn-outline-warning">
+                            class="btn btn-outline theme-warning">
                             Change Password
                         </a>
 

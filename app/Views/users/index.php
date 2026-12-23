@@ -3,31 +3,31 @@
 <?= $this->section('content') ?>
 <?php if (session()->getFlashdata('success')): ?>
 
-    <div class="alert alert-success">
+    <div class="alert theme-success">
         <?= esc(session()->getFlashdata('success')) ?>
     </div>
 
 <?php endif; ?>
 <?php if (session()->getFlashdata('error')): ?>
 
-    <div class="alert alert-danger">
+    <div class="alert theme-danger">
         <?= esc(session()->getFlashdata('error')) ?>
     </div>
 
 <?php endif; ?>
-<div class="d-flex justify-content-between align-items-center mb-4">
+<div class="d-flex justify-content-between align-items-center mb-7">
 
     <div>
         <h1 class="h3 mb-1">Users</h1>
 
-        <p class="text-muted mb-0">
+        <p class="fg-3 mb-0">
             Manage UserGateway users.
         </p>
     </div>
 
     <form method="post" action="<?= site_url('dashboard/users/reg-link') ?>">
         <?= csrf_field() ?>
-        <button type="submit" class="btn btn-primary">
+        <button type="submit" class="btn btn-solid theme-primary">
             <i class="fas fa-link"></i> Buat Reg Link
         </button>
     </form>
@@ -63,73 +63,37 @@
 <?= $this->endSection() ?>
 
 <?= $this->section('modals') ?>
-<div class="modal fade" id="modalUserCreate" tabindex="-1" aria-hidden="true">
+<dialog class="dialog" id="modalUserCreate" aria-labelledby="modalUserCreateLabel">
 
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
 
-            <div class="modal-header">
-                <h5 class="modal-title">Create User</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-
-            <div class="modal-body" style="max-height: 75vh; overflow-y: auto;" data-form-slot>
-                <?= view('partials/forms/user', ['mode' => 'create', 'errors' => null]) ?>
-            </div>
-
-            <div class="modal-footer">
-                <button type="submit" form="fUserCreate" class="btn btn-primary" data-modal-submit>
-                    Create User
-                </button>
-                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
-                    Batal
-                </button>
-            </div>
-
-        </div>
-    </div>
-
-</div>
-
-<div class="modal fade" id="modalUserEdit" tabindex="-1" aria-hidden="true">
-
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
-
-            <div class="modal-header">
-                <h5 class="modal-title">Edit User</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            <div class="dialog-header">
+                <h5 class="dialog-title" id="modalUserCreateLabel">Create User</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="dialog" aria-label="Close"></button>
             </div>
 
             <div style="max-height: 75vh; overflow-y: auto;" data-form-slot>
-                <?= view('partials/forms/user', ['mode' => 'edit', 'errors' => null]) ?>
+                <?= view('partials/forms/user', ['mode' => 'create', 'errors' => null]) ?>
             </div>
 
-            <div class="modal-footer">
-                <button type="submit" form="fUserEdit" class="btn btn-primary" data-modal-submit>
-                    Save Changes
+            <div class="dialog-footer">
+                <button type="submit" form="fUserCreate" class="btn btn-solid theme-primary" data-modal-submit>
+                    Create User
                 </button>
-                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+                <button type="button" class="btn btn-outline theme-secondary" data-bs-dismiss="dialog">
                     Batal
                 </button>
             </div>
+</dialog>
 
-        </div>
-    </div>
+<dialog class="dialog" id="modalUserPassword" aria-labelledby="modalUserPasswordLabel">
 
-</div>
 
-<div class="modal fade" id="modalUserPassword" tabindex="-1" aria-hidden="true">
-
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
-
-            <div class="modal-header">
-                <h5 class="modal-title">Buat Link Reset Password</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            <div class="dialog-header">
+                <h5 class="dialog-title" id="modalUserPasswordLabel">Buat Link Reset Password</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="dialog" aria-label="Close"></button>
             </div>
 
-            <div class="modal-body">
+            <div class="dialog-body">
                 <p class="mb-0">
                     Buat link reset password untuk user
                     <strong id="resetLinkTarget">-</strong>?
@@ -137,77 +101,66 @@
                 </p>
             </div>
 
-            <div class="modal-footer">
+            <div class="dialog-footer">
                 <form method="post" action="<?= site_url('dashboard/users/reset-link') ?>" class="d-inline">
                     <?= csrf_field() ?>
                     <input type="hidden" name="user_id" id="resetLinkUserId">
-                    <button type="submit" class="btn btn-warning">
+                    <button type="submit" class="btn btn-solid theme-warning">
                         Ya, Buat Link Reset
                     </button>
                 </form>
-                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+                <button type="button" class="btn btn-outline theme-secondary" data-bs-dismiss="dialog">
                     Batal
                 </button>
             </div>
+</dialog>
+<dialog class="dialog" id="modalUserRole" aria-labelledby="modalUserRoleLabel">
 
-        </div>
-    </div>
 
-</div>
-<div class="modal fade" id="modalUserRole" tabindex="-1" aria-hidden="true">
-
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
-
-            <div class="modal-header">
-                <h5 class="modal-title">Role</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            <div class="dialog-header">
+                <h5 class="dialog-title" id="modalUserRoleLabel">Role</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="dialog" aria-label="Close"></button>
             </div>
 
             <div style="max-height: 75vh; overflow-y: auto;" data-form-slot>
                 <?= view('partials/forms/user_role', ['user' => [], 'isSuperAdmin' => false, 'error' => null]) ?>
             </div>
 
-            <div class="modal-footer">
-                <button type="submit" form="fUserRole" class="btn btn-primary" data-modal-submit>
+            <div class="dialog-footer">
+                <button type="submit" form="fUserRole" class="btn btn-solid theme-primary" data-modal-submit>
                     Simpan
                 </button>
-                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+                <button type="button" class="btn btn-outline theme-secondary" data-bs-dismiss="dialog">
                     Batal
                 </button>
             </div>
-
-        </div>
-    </div>
-
-</div>
+</dialog>
 
 <!-- Reg Link Modal -->
-<div class="modal fade" id="modalRegLink" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
+<dialog class="dialog" id="modalRegLink" aria-labelledby="modalLinkTitle">
 
-            <div class="modal-header">
-                <h5 class="modal-title" id="modalLinkTitle">Link</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+
+            <div class="dialog-header">
+                <h5 class="dialog-title" id="modalLinkTitle">Link</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="dialog" aria-label="Close"></button>
             </div>
 
-            <div class="modal-body p-4">
-                <div class="mb-3">
+            <div class="dialog-body p-7">
+                <div class="mb-5">
                     <div class="form-label">Kode Link</div>
-                    <div class="bg-body-tertiary border rounded p-2 small text-break">
+                    <div class="bg-1 border rounded p-5 small text-break">
                         <code id="modalLinkCodeDisplay"></code>
                     </div>
                 </div>
 
-                <div class="mb-3">
+                <div class="mb-5">
                     <div class="form-label" id="modalLinkUrlLabel">URL</div>
-                    <div class="bg-body-tertiary border rounded p-2 small text-break">
+                    <div class="bg-1 border rounded p-5 small text-break">
                         <code id="modalLinkUrlDisplay"></code>
                     </div>
                 </div>
 
-                <div class="row g-3">
+                <div class="row g-5">
                     <div class="col-6">
                         <div class="form-label">Kadaluarsa</div>
                         <div id="modalLinkExpiresDisplay" class="small"></div>
@@ -226,15 +179,12 @@
                 </form>
             </div>
 
-            <div class="modal-footer">
-                <button type="button" class="btn btn-outline-danger" id="modalLinkRevokeBtn">Revoke</button>
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Tutup</button>
-                <button type="button" class="btn btn-primary" id="modalLinkCopyBtn">Salin URL</button>
+            <div class="dialog-footer">
+                <button type="button" class="btn btn-outline theme-danger" id="modalLinkRevokeBtn">Revoke</button>
+                <button type="button" class="btn btn-solid theme-secondary" data-bs-dismiss="dialog">Tutup</button>
+                <button type="button" class="btn btn-solid theme-primary" id="modalLinkCopyBtn">Salin URL</button>
             </div>
-
-        </div>
-    </div>
-</div>
+</dialog>
 <?= $this->endSection() ?>
 
 <?= $this->section('scripts') ?>
@@ -278,13 +228,16 @@
         $autoLink = $newCode;
     }
 ?>
-<script>
+<script type="module">
+    import { Dialog } from 'https://cdn.jsdelivr.net/npm/bootstrap@6.0.0-alpha.2/dist/js/bootstrap.bundle.min.js';
+
     window.regLinkByUser = <?= json_encode($regByUser) ?>;
     window.resetLinkByUser = <?= json_encode($resetByUser) ?>;
     window.linkByCode = <?= json_encode($linkByCode) ?>;
 
-    var regEditBase = '<?= site_url('dashboard/users/edit') ?>';
+    var regToggleBase = '<?= site_url('dashboard/users/toggle-status') ?>';
     var regRoleBase = '<?= site_url('dashboard/users/role') ?>';
+    var csrfField = '<?= csrf_field() ?>';
 
     function openRegLinkModal(info) {
         var isReset = info.type === 'PASSWORD_RESET';
@@ -297,7 +250,7 @@
         document.querySelector('#modalLinkStatusDisplay').textContent  = info.status;
         document.querySelector('#modalLinkRevokeCode').value = info.code;
 
-        new bootstrap.Modal(document.querySelector('#modalRegLink')).show();
+        Dialog.getOrCreateInstance(document.querySelector('#modalRegLink')).show();
     }
 
     initServerSideTable('#tblUsers', {
@@ -312,8 +265,8 @@
                 data: 'status',
                 render: function (value) {
                     return value === 'ACTIVE'
-                        ? '<span class="badge text-bg-success">ACTIVE</span>'
-                        : '<span class="badge text-bg-secondary">' + dtEscape(value) + '</span>';
+                        ? '<span class="badge theme-success">ACTIVE</span>'
+                        : '<span class="badge theme-secondary">' + dtEscape(value) + '</span>';
                 }
             },
             { data: 'created_at' },
@@ -325,8 +278,8 @@
                 searchable: false,
                 render: function (value) {
                     return value === 1
-                        ? '<span class="badge text-bg-dark">SUPER_ADMIN</span>'
-                        : '<span class="text-muted">-</span>';
+                        ? '<span class="badge theme-inverse">SUPER_ADMIN</span>'
+                        : '<span class="fg-3">-</span>';
                 }
             },
             {
@@ -338,6 +291,7 @@
                 exportable: false,
                 render: function (value, type, row) {
                     var isSuperAdmin = row.is_super_admin === 1;
+                    var isActive = row.status === 'ACTIVE';
                     // Reset password membuat link baru, sedangkan satu user
                     // hanya boleh punya satu link aktif. Kalau sudah ada link,
                     // tombol reset disembunyikan; link dibuka dari kolom Action.
@@ -345,24 +299,26 @@
                     var link = window.regLinkByUser[row.id] || window.resetLinkByUser[row.id];
 
                     return '<div class="d-flex gap-1 flex-wrap">' +
-                        '<button type="button" class="btn btn-sm btn-outline-primary js-user-edit"' +
-                        ' data-bs-toggle="modal" data-bs-target="#modalUserEdit"' +
-                        ' data-id="' + dtEscape(value) + '"' +
-                        ' data-name="' + dtEscape(row.full_name) + '">Edit</button>' +
+                        '<form method="post" action="' + regToggleBase + '/' + encodeURIComponent(value) + '" class="d-inline">' +
+                        csrfField +
+                        '<button type="submit" class="btn btn-sm ' +
+                        (isActive ? 'btn-outline theme-danger' : 'btn-outline theme-success') + '">' +
+                        (isActive ? 'Nonaktifkan' : 'Aktifkan') +
+                        '</button></form>' +
                         (link ? '' :
-                            '<button type="button" class="btn btn-sm btn-outline-warning js-user-password"' +
-                            ' data-bs-toggle="modal" data-bs-target="#modalUserPassword"' +
+                            '<button type="button" class="btn btn-sm btn-outline theme-warning js-user-password"' +
+                            ' data-bs-toggle="dialog" data-bs-target="#modalUserPassword"' +
                             ' data-id="' + dtEscape(value) + '"' +
                             ' data-username="' + dtEscape(row.username) + '">Reset Password</button>') +
                         '<button type="button" class="btn btn-sm ' +
-                        (isSuperAdmin ? 'btn-outline-danger' : 'btn-outline-dark') + ' js-user-role"' +
-                        ' data-bs-toggle="modal" data-bs-target="#modalUserRole"' +
+                        (isSuperAdmin ? 'btn-outline theme-danger' : 'btn-outline theme-inverse') + ' js-user-role"' +
+                        ' data-bs-toggle="dialog" data-bs-target="#modalUserRole"' +
                         ' data-id="' + dtEscape(value) + '"' +
                         ' data-username="' + dtEscape(row.username) + '">' +
                         (isSuperAdmin ? 'Cabut Super Admin' : 'Jadikan Super Admin') +
                         '</button>' +
                         (link ? '<button type="button" class="btn btn-sm ' +
-                            (isReset ? 'btn-outline-warning' : 'btn-outline-primary') +
+                            (isReset ? 'btn-outline theme-warning' : 'btn-outline theme-primary') +
                             ' js-link" data-code="' + dtEscape(link.code) + '">' +
                             (isReset ? 'Lihat Link Reset' : 'Lihat Link') +
                             '</button>' : '') +
@@ -374,31 +330,18 @@
     });
 
     initModalForm('#modalUserCreate');
-    initModalForm('#modalUserEdit');
     initModalForm('#modalUserRole');
 
     // Label tombol "Jadikan Super Admin" / "Cabut Super Admin" ikut
     // berubah mengikuti state form, termasuk setelah 422.
     syncModalSubmit('#modalUserRole');
 
-    // Delegasi: tombol Edit / Reset dirender ulang setiap draw, jadi
-    // listener dipasang sekali di document, bukan per elemen.
+    // Delegasi: tombol dirender ulang setiap draw, jadi listener dipasang
+    // sekali di document, bukan per elemen.
     document.addEventListener('click', function (event) {
-        var editBtn = event.target.closest('.js-user-edit');
         var passBtn = event.target.closest('.js-user-password');
         var roleBtn = event.target.closest('.js-user-role');
         var linkBtn = event.target.closest('.js-link');
-
-        if (editBtn) {
-            var title = document.querySelector('#modalUserEdit .modal-title');
-
-            if (title) {
-                title.textContent = 'Edit User - ' + editBtn.dataset.name;
-            }
-
-            loadModalForm(regEditBase + '/' + encodeURIComponent(editBtn.dataset.id), '#modalUserEdit');
-            return;
-        }
 
         if (passBtn) {
             document.querySelector('#resetLinkTarget').textContent = passBtn.dataset.username;
@@ -407,7 +350,7 @@
         }
 
         if (roleBtn) {
-            var roleTitle = document.querySelector('#modalUserRole .modal-title');
+            var roleTitle = document.querySelector('#modalUserRole .dialog-title');
 
             if (roleTitle) {
                 roleTitle.textContent = 'Role - ' + roleBtn.dataset.username;

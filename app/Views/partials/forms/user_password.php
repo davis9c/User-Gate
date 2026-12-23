@@ -26,15 +26,15 @@ $err = static function (string $key) use ($errors): ?string {
 
     <?= csrf_field() ?>
 
-    <div class="modal-body">
+    <div class="dialog-body">
 
-        <div class="alert alert-warning">
+        <div class="alert theme-warning">
             Anda akan mengganti password user:
             <strong><?= esc($user['username']) ?></strong>
         </div>
 
         <?php if ($errors): ?>
-            <div class="alert alert-danger" role="alert">
+            <div class="alert theme-danger" role="alert">
                 <ul class="mb-0">
                     <?php foreach ($errors as $message): ?>
                         <li><?= esc($message) ?></li>
@@ -43,7 +43,7 @@ $err = static function (string $key) use ($errors): ?string {
             </div>
         <?php endif; ?>
 
-        <div class="mb-3">
+        <div class="mb-5">
 
             <label for="fUserPassword_password" class="form-label">
                 Password Baru

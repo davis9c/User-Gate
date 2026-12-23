@@ -2,7 +2,7 @@
 
 <?= $this->section('content') ?>
 
-<div class="mb-4">
+<div class="mb-7">
 
     <h1 class="h3">
         API Key Created
@@ -10,7 +10,7 @@
 
 </div>
 
-<div class="alert alert-warning">
+<div class="alert theme-warning">
 
     <strong>Important!</strong>
 
@@ -29,7 +29,7 @@
             API Key
         </label>
 
-        <div class="input-group mb-4">
+        <div class="input-group mb-7">
 
             <input
                 type="text"
@@ -40,7 +40,7 @@
 
             <button
                 type="button"
-                class="btn btn-outline-secondary"
+                class="btn-outline theme-secondary input-group-btn"
                 id="copyApiKey">
                 Copy to Clipboard
             </button>
@@ -49,14 +49,14 @@
 
         <div
             id="copyMessage"
-            class="text-success small mb-3"
+            class="fg-success small mb-5"
             hidden>
             API Key berhasil disalin.
         </div>
 
         <a
             href="<?= site_url('dashboard/applications/' . $application['id'] . '/api-keys') ?>"
-            class="btn btn-primary">
+            class="btn btn-solid theme-primary">
             Done
         </a>
 

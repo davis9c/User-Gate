@@ -24,6 +24,8 @@ services:
       - ./.env:/var/www/html/.env:ro
     ports:
       - "${APP_PORT:-8081}:80"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     networks:
       - ${APP_NETWORK:-default}
 

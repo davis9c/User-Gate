@@ -56,20 +56,23 @@ class ApiKeys extends BaseController
         }
 
         $table = new DataTableServer($this->request, $this->response, new ApiKey(), [
-            'columns'      => ['name', 'key_prefix', 'status', 'last_used_at'],
-            'needed'       => ['id'],
-            'searchable'   => [0, 1, 2, 3],
-            'orderable'    => [0, 1, 2, 3],
+            'columns'      => ['name', 'key_prefix', 'status', 'usage_count', 'rate_limit_per_minute', 'last_used_at'],
+            'needed'       => ['id', 'usage_limit'],
+            'searchable'   => [0, 1, 2, 5],
+            'orderable'    => [0, 1, 2, 3, 4, 5],
             'defaultOrder' => [['column' => 'created_at', 'dir' => 'DESC']],
             'constraints'  => static function ($builder) use ($applicationId): void {
                 $builder->where('application_id', $applicationId);
             },
             'map'          => static fn (array $row): array => [
-                'name'         => $row['name'],
-                'key_prefix'   => $row['key_prefix'],
-                'status'       => $row['status'],
-                'last_used_at' => $row['last_used_at'] ?? '',
-                'id'           => $row['id'],
+                'name'                  => $row['name'],
+                'key_prefix'            => $row['key_prefix'],
+                'status'                => $row['status'],
+                'usage_count'           => (int) ($row['usage_count'] ?? 0),
+                'usage_limit'           => $row['usage_limit'] !== null ? (int) $row['usage_limit'] : null,
+                'rate_limit_per_minute' => $row['rate_limit_per_minute'] !== null ? (int) $row['rate_limit_per_minute'] : null,
+                'last_used_at'          => $row['last_used_at'] ?? '',
+                'id'                    => $row['id'],
             ],
         ]);
 
@@ -117,7 +120,9 @@ class ApiKeys extends BaseController
         }
 
         $rules = [
-            'name' => 'required|min_length[3]|max_length[150]',
+            'name'                  => 'required|min_length[3]|max_length[150]',
+            'usage_limit'           => 'permit_empty|is_natural_no_zero',
+            'rate_limit_per_minute' => 'permit_empty|is_natural_no_zero',
         ];
 
         if (!$this->validate($rules)) {
@@ -149,16 +154,20 @@ class ApiKeys extends BaseController
         $prefix = substr($plainKey, 0, 16);
 
         $name = trim($this->request->getPost('name'));
+        $usageLimit = $this->limitValue($this->request->getPost('usage_limit'));
+        $rateLimit = $this->limitValue($this->request->getPost('rate_limit_per_minute'));
 
         $model = new ApiKey();
 
         $model->insert([
-            'id'             => $this->generateUuid(),
-            'application_id' => $applicationId,
-            'name'           => $name,
-            'key_hash'       => hash('sha256', $plainKey),
-            'key_prefix'     => $prefix,
-            'status'         => 'ACTIVE',
+            'id'                    => $this->generateUuid(),
+            'application_id'        => $applicationId,
+            'name'                  => $name,
+            'key_hash'              => hash('sha256', $plainKey),
+            'key_prefix'            => $prefix,
+            'status'                => 'ACTIVE',
+            'usage_limit'           => $usageLimit,
+            'rate_limit_per_minute' => $rateLimit,
         ]);
 
         /*
@@ -220,6 +229,48 @@ class ApiKeys extends BaseController
         return redirect()
             ->back()
             ->with('success', 'Status API Key berhasil diperbarui.');
+    }
+
+    public function updateLimits($id)
+    {
+        $permission = $this->requireRolePermission('api_key.update');
+
+        if ($permission !== null) {
+            return $permission;
+        }
+
+        $model = new ApiKey();
+        $apiKey = $model->find($id);
+
+        if (!$apiKey) {
+            return redirect()->back()->with('error', 'API Key tidak ditemukan.');
+        }
+
+        $rules = [
+            'usage_limit'           => 'permit_empty|is_natural_no_zero',
+            'rate_limit_per_minute' => 'permit_empty|is_natural_no_zero',
+        ];
+
+        if (!$this->validate($rules)) {
+            return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
+        }
+
+        $model->update($id, [
+            'usage_limit'           => $this->limitValue($this->request->getPost('usage_limit')),
+            'rate_limit_per_minute' => $this->limitValue($this->request->getPost('rate_limit_per_minute')),
+        ]);
+
+        return redirect()->back()->with('success', 'Limit API Key berhasil diperbarui.');
+    }
+
+    private function limitValue($value): ?int
+    {
+        $value = is_string($value) ? trim($value) : $value;
+        if ($value === '' || $value === null) {
+            return null;
+        }
+
+        return (int) $value;
     }
 
     private function generateUuid(): string

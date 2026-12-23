@@ -10,7 +10,7 @@
     <?= view('partials/theme/head') ?>
 
     <link
-        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css"
+        href="https://cdn.jsdelivr.net/npm/bootstrap@6.0.0-alpha.2/dist/css/bootstrap.min.css"
         rel="stylesheet">
 
     <style>
@@ -47,7 +47,7 @@
 
 <body class="bg-body">
 
-    <div class="position-fixed top-0 end-0 p-3">
+    <div class="position-fixed top-0 end-0 p-5">
         <?= view('partials/theme/toggle') ?>
     </div>
 
@@ -55,16 +55,16 @@
 
         <div class="card shadow-sm" style="max-width: 520px; width: 100%;">
 
-            <div class="card-body p-4 p-md-5">
+            <div class="card-body p-7 md:p-12">
 
-                <div class="text-center mb-4">
+                <div class="text-center mb-7">
                     <h2 class="fw-bold">UserGateway</h2>
-                    <p class="text-muted mb-0">
+                    <p class="fg-3 mb-0">
                         Initial Setup
                     </p>
                 </div>
 
-                <div class="alert alert-info">
+                <div class="alert theme-info">
                     <strong>Selamat datang.</strong>
                     Buat akun SUPER_ADMIN pertama. Pastikan migration dan seed sudah dijalankan terlebih dahulu:
                 </div>
@@ -79,16 +79,16 @@
                     <button class="btn-copy" onclick="copyCmd(this, 'php spark db:seed ApiPermissionSeeder')">Copy</button>
                 </div>
 
-                <hr class="my-4">
+                <hr class="my-7">
 
                 <?php if (session()->getFlashdata('error')): ?>
-                    <div class="alert alert-danger">
+                    <div class="alert theme-danger">
                         <?= esc(session()->getFlashdata('error')) ?>
                     </div>
                 <?php endif; ?>
 
                 <?php if (session()->getFlashdata('errors')): ?>
-                    <div class="alert alert-danger">
+                    <div class="alert theme-danger">
                         <ul class="mb-0">
                             <?php foreach (session()->getFlashdata('errors') as $error): ?>
                                 <li><?= esc($error) ?></li>
@@ -101,7 +101,7 @@
 
                     <?= csrf_field() ?>
 
-                    <div class="mb-3">
+                    <div class="mb-5">
                         <label for="full_name" class="form-label">
                             Nama Lengkap
                         </label>
@@ -115,7 +115,7 @@
                             required>
                     </div>
 
-                    <div class="mb-3">
+                    <div class="mb-5">
                         <label for="username" class="form-label">
                             Username
                         </label>
@@ -129,7 +129,7 @@
                             required>
                     </div>
 
-                    <div class="mb-3">
+                    <div class="mb-5">
                         <label for="email" class="form-label">
                             Email
                         </label>
@@ -143,7 +143,7 @@
                             required>
                     </div>
 
-                    <div class="mb-3">
+                    <div class="mb-5">
                         <label for="password" class="form-label">
                             Password
                         </label>
@@ -160,7 +160,7 @@
                         </div>
                     </div>
 
-                    <div class="mb-4">
+                    <div class="mb-7">
                         <label for="password_confirmation" class="form-label">
                             Konfirmasi Password
                         </label>
@@ -174,7 +174,7 @@
                     </div>
 
                     <div class="d-grid">
-                        <button type="submit" class="btn btn-primary">
+                        <button type="submit" class="btn btn-solid theme-primary">
                             Install UserGateway
                         </button>
                     </div>
@@ -187,7 +187,7 @@
 
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+    <script type="module" src="https://cdn.jsdelivr.net/npm/bootstrap@6.0.0-alpha.2/dist/js/bootstrap.bundle.min.js"></script>
     <script>
     function copyCmd(btn, text) {
         navigator.clipboard.writeText(text).then(function() {

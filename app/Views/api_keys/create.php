@@ -2,9 +2,9 @@
 
 <?= $this->section('content') ?>
 
-<div class="mb-4">
+<div class="mb-7">
     <h1 class="h3 mb-1">Create API Key</h1>
-    <p class="text-muted mb-0">
+    <p class="fg-3 mb-0">
         <?= esc($application['name']) ?>
     </p>
 </div>
@@ -18,14 +18,14 @@
             'errors'     => session()->getFlashdata('errors'),
         ]) ?>
 
-        <div class="card-footer bg-transparent d-flex gap-2">
-            <button type="submit" form="fApiKeyCreate" class="btn btn-primary">
+        <div class="card-footer bg-transparent d-flex gap-5">
+            <button type="submit" form="fApiKeyCreate" class="btn btn-solid theme-primary">
                 Generate API Key
             </button>
 
             <a
                 href="<?= site_url('dashboard/applications/' . $application['id'] . '/api-keys') ?>"
-                class="btn btn-outline-secondary">
+                class="btn btn-outline theme-secondary">
                 Cancel
             </a>
         </div>

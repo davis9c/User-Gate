@@ -32,10 +32,10 @@ $err = static function (string $key) use ($errors): ?string {
 
     <?= csrf_field() ?>
 
-    <div class="modal-body">
+    <div class="dialog-body">
 
         <?php if ($errors): ?>
-            <div class="alert alert-danger" role="alert">
+            <div class="alert theme-danger" role="alert">
                 <ul class="mb-0">
                     <?php foreach ($errors as $message): ?>
                         <li><?= esc($message) ?></li>
@@ -44,7 +44,7 @@ $err = static function (string $key) use ($errors): ?string {
             </div>
         <?php endif; ?>
 
-        <div class="mb-3">
+        <div class="mb-5">
 
             <label for="fApplication_name" class="form-label">
                 Application Name
@@ -64,7 +64,7 @@ $err = static function (string $key) use ($errors): ?string {
 
         </div>
 
-        <div class="mb-3">
+        <div class="mb-5">
 
             <label for="fApplication_code" class="form-label">
                 Application Code
@@ -86,7 +86,7 @@ $err = static function (string $key) use ($errors): ?string {
 
         </div>
 
-        <div class="mb-3">
+        <div class="mb-5">
 
             <label for="fApplication_description" class="form-label">
                 Description
@@ -111,7 +111,7 @@ $err = static function (string $key) use ($errors): ?string {
             </label>
 
             <select
-                class="form-select <?= $err('status') ? 'is-invalid' : '' ?>"
+                class="form-control <?= $err('status') ? 'is-invalid' : '' ?>"
                 id="fApplication_status"
                 name="status">
 

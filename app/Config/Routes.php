@@ -60,14 +60,10 @@ $routes->group(
             'create',
             'Users::create'
         );
-        // Edit
-        $routes->get(
-            'edit/(:segment)',
-            'Users::edit/$1'
-        );
+        // Toggle status aktif/nonaktif
         $routes->post(
-            'update/(:segment)',
-            'Users::update/$1'
+            'toggle-status/(:segment)',
+            'Users::toggleStatus/$1'
         );
         // Buat link reset password
         $routes->post(
@@ -185,6 +181,10 @@ $routes->group(
         $routes->post(
             'toggle/(:segment)',
             'ApiKeys::toggle/$1'
+        );
+        $routes->post(
+            '(:segment)/limits',
+            'ApiKeys::updateLimits/$1'
         );
         $routes->get(
             '(:segment)/permissions',

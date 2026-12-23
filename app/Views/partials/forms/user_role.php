@@ -43,46 +43,46 @@ $isActive = ($user['status'] ?? null) === 'ACTIVE';
         name="role_action"
         value="<?= esc($action) ?>">
 
-    <div class="modal-body">
+    <div class="dialog-body">
 
         <?php if ($error !== null): ?>
-            <div class="alert alert-danger" role="alert">
+            <div class="alert theme-danger" role="alert">
                 <?= esc($error) ?>
             </div>
         <?php endif; ?>
 
-        <dl class="row mb-3">
+        <dl class="row mb-5">
 
-            <dt class="col-sm-4">User</dt>
-            <dd class="col-sm-8">
+            <dt class="sm:col-4">User</dt>
+            <dd class="sm:col-8">
                 <strong><?= esc($user['username'] ?? '') ?></strong>
                 <?php if (($user['full_name'] ?? '') !== ''): ?>
-                    <span class="text-muted"><?= esc($user['full_name']) ?></span>
+                    <span class="fg-3"><?= esc($user['full_name']) ?></span>
                 <?php endif; ?>
             </dd>
 
-            <dt class="col-sm-4">Status akun</dt>
-            <dd class="col-sm-8">
+            <dt class="sm:col-4">Status akun</dt>
+            <dd class="sm:col-8">
                 <?php if ($isActive): ?>
-                    <span class="badge text-bg-success">ACTIVE</span>
+                    <span class="badge theme-success">ACTIVE</span>
                 <?php else: ?>
-                    <span class="badge text-bg-secondary">INACTIVE</span>
+                    <span class="badge theme-secondary">INACTIVE</span>
                 <?php endif; ?>
             </dd>
 
-            <dt class="col-sm-4">Role sekarang</dt>
-            <dd class="col-sm-8">
+            <dt class="sm:col-4">Role sekarang</dt>
+            <dd class="sm:col-8">
                 <?php if ($isSuperAdmin): ?>
-                    <span class="badge text-bg-dark">SUPER_ADMIN</span>
+                    <span class="badge theme-inverse">SUPER_ADMIN</span>
                 <?php else: ?>
-                    <span class="text-muted">Tidak punya role</span>
+                    <span class="fg-3">Tidak punya role</span>
                 <?php endif; ?>
             </dd>
 
         </dl>
 
         <?php if ($action === 'grant'): ?>
-            <div class="alert alert-warning mb-0">
+            <div class="alert theme-warning mb-0">
                 <?php if (! $isActive): ?>
                     User ini berstatus INACTIVE sehingga role tidak bisa diberikan.
                     Aktifkan user lebih dulu lewat tombol Edit.
@@ -95,7 +95,7 @@ $isActive = ($user['status'] ?? null) === 'ACTIVE';
                 <?php endif; ?>
             </div>
         <?php else: ?>
-            <div class="alert alert-danger mb-0">
+            <div class="alert theme-danger mb-0">
                 Role Super Admin akan dicabut dari
                 <strong><?= esc($user['username'] ?? '') ?></strong>.
                 User kehilangan akses ke seluruh halaman dashboard sampai role
