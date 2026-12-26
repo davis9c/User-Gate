@@ -343,6 +343,19 @@
     var resultMessage = document.getElementById('resultApiKeyMessage');
     var resultCopyBtn = document.getElementById('resultApiKeyCopy');
 
+    var readApiKeyResult = function (data) {
+        if (!data || typeof data !== 'object') {
+            return {};
+        }
+
+        var payload = data.data && typeof data.data === 'object' ? data.data : data;
+
+        return {
+            apiKey: payload.apiKey || payload.api_key || payload.key,
+            name: payload.name || data.name
+        };
+    };
+
     /**
      * Sukses create API Key.
      *
@@ -353,7 +366,7 @@
      * akan memegang token lama kalau tidak di-update di sini.
      */
     var showApiKeyResult = function (data, modal, form) {
-        applyCsrfToken(data.csrfToken);
+        var keyResult = readApiKeyResult(data);
 
         // Form create dikosongkan supaya user bisa langsung membuat key
         // berikutnya tanpa mengetik ulang nama.
@@ -361,14 +374,27 @@
             form.reset();
         }
 
-        resultInput.value = data.apiKey;
+        applyCsrfToken(data && data.csrfToken);
+
+        resultInput.value = typeof keyResult.apiKey === 'string' ? keyResult.apiKey : '';
+        resultCopyBtn.disabled = !resultInput.value;
         resultMessage.hidden = true;
+        resultMessage.classList.remove('fg-danger');
+        resultMessage.classList.add('fg-success');
+        resultMessage.textContent = 'API Key berhasil disalin.';
         resultCopyBtn.textContent = 'Copy to Clipboard';
 
         // Nama key ikut ditampilkan supaya user bisa memastikan key mana
         // yang sedang disalin.
-        resultModalEl.querySelector('.dialog-title').textContent =
-            'API Key Created - ' + data.name;
+        resultModalEl.querySelector('.dialog-title').textContent = keyResult.name
+            ? 'API Key Created - ' + keyResult.name
+            : 'API Key Created';
+
+        if (!resultInput.value) {
+            resultMessage.classList.replace('fg-success', 'fg-danger');
+            resultMessage.textContent = 'Server tidak mengirim API Key. Buat API Key baru dan simpan sebelum menutup modal.';
+            resultMessage.hidden = false;
+        }
 
         // Tutup modal create dulu: dua modal Bootstrap yang tumpang tindih
         // bikin focus dan scrollbars behaving aneh. Tunggu animasi hide
