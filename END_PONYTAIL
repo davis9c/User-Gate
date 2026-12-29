@@ -1,0 +1,1 @@
+Migration consolidation complete: 18 individual files merged into `2026-12-29-000000_ConsolidatedMigration.php`. All table creation, data migrations (role alignment, SUPER_ADMIN assignment, permission insertion), and column additions (usage limits) are preserved in the single file. The `down()` method rolls back cleanly by dropping all tables in reverse order.
