@@ -15,12 +15,19 @@ use CodeIgniter\Database\Migration;
  * management. To upgrade: if future migrations need to be added, insert
  * their up() logic in chronological order within the up() method, and
  * add corresponding table drops in the down() method.
+ * 
+ * The up() method drops all existing tables first (if any) before creating,
+ * making it safe to re-run even when tables already exist from previous migrations.
  * @see https://codeigniter.com/user_guide/database/migrations.html
  */
 class ConsolidatedMigration extends Migration
 {
     public function up()
     {
+        // Drop all tables in dependency order if they exist
+        // This makes the migration idempotent - safe to re-run
+        $this->dropTablesIfExist();
+
         // 1. Create users table
         $this->forge->addField([
             'id' => [
@@ -257,14 +264,15 @@ class ConsolidatedMigration extends Migration
         ]);
         $this->forge->addKey('id', true);
         $this->forge->addKey('application_id');
-        $this->forge->addForeignKey(
-            'application_id',
-            'applications',
-            'id',
-            'CASCADE',
-            'CASCADE'
-        );
         $this->forge->createTable('api_keys');
+        // Add foreign key after table creation using ALTER TABLE
+        $this->db->query(
+            'ALTER TABLE `api_keys`'
+            . ' ADD CONSTRAINT `api_keys_application_id_foreign`'
+            . " FOREIGN KEY (`application_id`)"
+            . " REFERENCES `applications` (`id`)"
+            . ' ON DELETE CASCADE ON UPDATE CASCADE'
+        );
 
         // 8. Create api_key_permissions table
         $this->forge->addField([
@@ -282,21 +290,22 @@ class ConsolidatedMigration extends Migration
             ['api_key_id', 'permission_id'],
             true
         );
-        $this->forge->addForeignKey(
-            'api_key_id',
-            'api_keys',
-            'id',
-            'CASCADE',
-            'CASCADE'
-        );
-        $this->forge->addForeignKey(
-            'permission_id',
-            'api_permissions',
-            'id',
-            'CASCADE',
-            'CASCADE'
-        );
         $this->forge->createTable('api_key_permissions');
+        // Add foreign keys after table creation using ALTER TABLE
+        $this->db->query(
+            'ALTER TABLE `api_key_permissions`'
+            . ' ADD CONSTRAINT `api_key_permissions_api_key_id_foreign`'
+            . " FOREIGN KEY (`api_key_id`)"
+            . " REFERENCES `api_keys` (`id`)"
+            . ' ON DELETE CASCADE ON UPDATE CASCADE'
+        );
+        $this->db->query(
+            'ALTER TABLE `api_key_permissions`'
+            . ' ADD CONSTRAINT `api_key_permissions_permission_id_foreign`'
+            . " FOREIGN KEY (`permission_id`)"
+            . " REFERENCES `api_permissions` (`id`)"
+            . ' ON DELETE CASCADE ON UPDATE CASCADE'
+        );
 
         // 9. Create auth_tokens table
         $this->forge->addField([
@@ -321,6 +330,28 @@ class ConsolidatedMigration extends Migration
         $this->forge->addKey(['user_id', 'revoked_at']);
         $this->forge->addKey('application_id');
         $this->forge->createTable('auth_tokens');
+        // Add foreign keys after table creation using ALTER TABLE
+        $this->db->query(
+            'ALTER TABLE `auth_tokens`'
+            . ' ADD CONSTRAINT `auth_tokens_user_id_foreign`'
+            . " FOREIGN KEY (`user_id`)"
+            . " REFERENCES `users` (`id`)"
+            . ' ON DELETE CASCADE ON UPDATE CASCADE'
+        );
+        $this->db->query(
+            'ALTER TABLE `auth_tokens`'
+            . ' ADD CONSTRAINT `auth_tokens_application_id_foreign`'
+            . " FOREIGN KEY (`application_id`)"
+            . " REFERENCES `applications` (`id`)"
+            . ' ON DELETE CASCADE ON UPDATE CASCADE'
+        );
+        $this->db->query(
+            'ALTER TABLE `auth_tokens`'
+            . ' ADD CONSTRAINT `auth_tokens_api_key_id_foreign`'
+            . " FOREIGN KEY (`api_key_id`)"
+            . " REFERENCES `api_keys` (`id`)"
+            . ' ON DELETE CASCADE ON UPDATE CASCADE'
+        );
 
         // 10. Create audit_logs table
         $this->forge->addField([
@@ -336,6 +367,21 @@ class ConsolidatedMigration extends Migration
         $this->forge->addKey(['event', 'created_at']);
         $this->forge->addKey('user_id');
         $this->forge->createTable('audit_logs');
+        // Add foreign keys after table creation using ALTER TABLE
+        $this->db->query(
+            'ALTER TABLE `audit_logs`'
+            . ' ADD CONSTRAINT `audit_logs_user_id_foreign`'
+            . " FOREIGN KEY (`user_id`)"
+            . " REFERENCES `users` (`id`)"
+            . ' ON DELETE CASCADE ON UPDATE CASCADE'
+        );
+        $this->db->query(
+            'ALTER TABLE `audit_logs`'
+            . ' ADD CONSTRAINT `audit_logs_application_id_foreign`'
+            . " FOREIGN KEY (`application_id`)"
+            . " REFERENCES `applications` (`id`)"
+            . ' ON DELETE CASCADE ON UPDATE CASCADE'
+        );
 
         // 11. Create roles table
         $this->forge->addField([
@@ -389,9 +435,22 @@ class ConsolidatedMigration extends Migration
             ],
         ]);
         $this->forge->addKey(['role_id', 'permission_id'], true);
-        $this->forge->addForeignKey('role_id', 'roles', 'id', 'CASCADE', 'CASCADE');
-        $this->forge->addForeignKey('permission_id', 'api_permissions', 'id', 'CASCADE', 'CASCADE');
         $this->forge->createTable('role_permissions');
+        // Add foreign keys after table creation using ALTER TABLE
+        $this->db->query(
+            'ALTER TABLE `role_permissions`'
+            . ' ADD CONSTRAINT `role_permissions_role_id_foreign`'
+            . " FOREIGN KEY (`role_id`)"
+            . " REFERENCES `roles` (`id`)"
+            . ' ON DELETE CASCADE ON UPDATE CASCADE'
+        );
+        $this->db->query(
+            'ALTER TABLE `role_permissions`'
+            . ' ADD CONSTRAINT `role_permissions_permission_id_foreign`'
+            . " FOREIGN KEY (`permission_id`)"
+            . " REFERENCES `api_permissions` (`id`)"
+            . ' ON DELETE CASCADE ON UPDATE CASCADE'
+        );
 
         // 13. Align user_roles: add role_id column, migrate data from role column,
         //     drop role column, add proper unique key and foreign keys
@@ -445,8 +504,21 @@ class ConsolidatedMigration extends Migration
         }
         $this->forge->dropColumn('user_roles', 'role');
         $this->forge->addUniqueKey(['user_id', 'role_id']);
-        $this->forge->addForeignKey('user_id', 'users', 'id', 'CASCADE', 'CASCADE');
-        $this->forge->addForeignKey('role_id', 'roles', 'id', 'CASCADE', 'CASCADE');
+        // Add foreign keys using ALTER TABLE for consistency
+        $this->db->query(
+            'ALTER TABLE `user_roles`'
+            . ' ADD CONSTRAINT `user_roles_user_id_foreign`'
+            . " FOREIGN KEY (`user_id`)"
+            . " REFERENCES `users` (`id`)"
+            . ' ON DELETE CASCADE ON UPDATE CASCADE'
+        );
+        $this->db->query(
+            'ALTER TABLE `user_roles`'
+            . ' ADD CONSTRAINT `user_roles_role_id_foreign`'
+            . " FOREIGN KEY (`role_id`)"
+            . " REFERENCES `roles` (`id`)"
+            . ' ON DELETE CASCADE ON UPDATE CASCADE'
+        );
 
         // 14. Add SUPER_ADMIN role if not exists, assign to orphaned user_roles
         $role = $this->db->table('roles')
@@ -469,25 +541,11 @@ class ConsolidatedMigration extends Migration
             ->set('role_id', $role['id'])
             ->update();
 
-        // 15. Add unique constraint and foreign keys on user_roles (idempotent)
-        if (! $this->hasIndex(['user_id', 'role_id'], true)) {
-            $this->db->query(
-                'ALTER TABLE `user_roles`'
-                . ' ADD UNIQUE KEY `user_id_role_id_unique` (`user_id`, `role_id`)'
-            );
-        }
-
-        foreach (['user_id' => 'users', 'role_id' => 'roles'] as $column => $table) {
-            if (! $this->hasForeignKey($column)) {
-                $this->db->query(
-                    'ALTER TABLE `user_roles`'
-                    . ' ADD CONSTRAINT `user_roles_' . $column . '_foreign`'
-                    . " FOREIGN KEY (`{$column}`)"
-                    . " REFERENCES `{$table}` (`id`)"
-                    . ' ON DELETE CASCADE ON UPDATE CASCADE'
-                );
-            }
-        }
+        // 15. Add unique constraint and foreign keys on user_roles
+        $this->db->query(
+            'ALTER TABLE `user_roles`'
+            . ' ADD UNIQUE KEY `user_id_role_id_unique` (`user_id`, `role_id`)'
+        );
 
         // 16. Create user_registration_links table
         $this->forge->addField([
@@ -541,6 +599,14 @@ class ConsolidatedMigration extends Migration
         ]);
         $this->forge->addKey('id', true);
         $this->forge->createTable('user_registration_links');
+        // Add foreign key after table creation
+        $this->db->query(
+            'ALTER TABLE `user_registration_links`'
+            . ' ADD CONSTRAINT `user_registration_links_user_id_foreign`'
+            . " FOREIGN KEY (`user_id`)"
+            . " REFERENCES `users` (`id`)"
+            . ' ON DELETE SET NULL'
+        );
 
         // 17. Add user.create.link permission and assign to SUPER_ADMIN role
         $permission = $this->db->table('api_permissions')
@@ -616,15 +682,6 @@ class ConsolidatedMigration extends Migration
 
     public function down()
     {
-        // Drop columns from api_keys first
-        $this->forge->dropColumn('api_keys', [
-            'usage_count',
-            'usage_limit',
-            'rate_limit_per_minute',
-            'rate_window_started_at',
-            'rate_window_count',
-        ]);
-
         // Drop tables in reverse order of creation
         $this->forge->dropTable('user_registration_links', true);
         $this->forge->dropTable('api_key_permissions', true);
@@ -648,7 +705,7 @@ class ConsolidatedMigration extends Migration
             ],
         ]);
         $this->forge->addUniqueKey(['user_id', 'role']);
-        $this->forge->createTable('user_roles'); // recreate to be able to drop
+        $this->forge->createTable('user_roles');
         $this->forge->dropTable('user_roles', true);
 
         $this->forge->dropTable('user_credentials', true);
@@ -658,65 +715,33 @@ class ConsolidatedMigration extends Migration
     }
 
     /**
-     * Check if a unique index exists on the given columns.
+     * Drop all tables that this migration manages, if they exist.
+     * Does nothing if tables don't exist (idempotent).
      */
-    private function hasIndex(array $columns, bool $unique = false): bool
+    private function dropTablesIfExist(): void
     {
-        $indexes = $this->db->query('SHOW INDEX FROM `user_roles`')->getResultArray();
+        $tables = [
+            'user_registration_links',
+            'api_key_permissions',
+            'api_keys',
+            'role_permissions',
+            'api_permissions',
+            'auth_tokens',
+            'audit_logs',
+            'roles',
+            'user_roles',
+            'user_credentials',
+            'applications',
+            'system_settings',
+            'users',
+        ];
 
-        $grouped = [];
-
-        foreach ($indexes as $index) {
-            if ($unique && (int) $index['Non_unique'] === 1) {
-                continue;
+        foreach ($tables as $table) {
+            // Check if table exists using SHOW TABLES
+            $result = $this->db->query("SHOW TABLES LIKE '{$table}'")->getResultArray();
+            if (count($result) > 0) {
+                $this->forge->dropTable($table, true);
             }
-
-            $grouped[$index['Key_name']][(int) $index['Seq_in_index']] = $index['Column_name'];
         }
-
-        foreach ($grouped as $indexColumns) {
-            if (array_values($indexColumns) === $columns) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /**
-     * Check if a foreign key exists on the given column.
-     */
-    private function hasForeignKey(string $column): bool
-    {
-        return $this->foreignKeyName($column) !== null;
-    }
-
-    /**
-     * Drop foreign key if it exists.
-     */
-    private function dropForeignKeyIfExists(string $column): void
-    {
-        $name = $this->foreignKeyName($column);
-
-        if ($name !== null) {
-            $this->db->query('ALTER TABLE `user_roles` DROP FOREIGN KEY `' . $name . '`');
-        }
-    }
-
-    /**
-     * Get foreign key name for a column.
-     */
-    private function foreignKeyName(string $column): ?string
-    {
-        $row = $this->db->query(
-            'SELECT CONSTRAINT_NAME FROM information_schema.KEY_COLUMN_USAGE'
-            . ' WHERE TABLE_SCHEMA = DATABASE()'
-            . "   AND TABLE_NAME = 'user_roles'"
-            . "   AND COLUMN_NAME = '{$column}'"
-            . '   AND REFERENCES_TABLE_NAME IS NOT NULL'
-            . ' LIMIT 1'
-        )->getRowArray();
-
-        return $row['CONSTRAINT_NAME'] ?? null;
     }
 }
